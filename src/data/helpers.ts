@@ -37,9 +37,9 @@ export function r(duration: Duration): NoteEvent {
   return { keys: [], duration };
 }
 
-/** Whole-measure rest helper for 4/4 or 3/4. */
-export function restBar(beats: 4 | 3 = 4): NoteEvent[] {
-  return [r(beats === 4 ? 'w' : 'h.')];
+/** Whole-measure rest helper for 4/4, 3/4, or 2/4. */
+export function restBar(beats: 4 | 3 | 2 = 4): NoteEvent[] {
+  return [r(beats === 4 ? 'w' : beats === 3 ? 'h.' : 'h')];
 }
 
 /** Shorthand measure builder. */

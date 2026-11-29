@@ -137,11 +137,23 @@ export const CourseRoadmap: React.FC<CourseRoadmapProps> = ({
         </div>
 
         <span className="progress-whisper">
-          {masteredCount} / {ALL_PIECES.length} fluent · Units 1–4 active
+          {masteredCount} / {ALL_PIECES.length} fluent ·{' '}
+          {UPCOMING_UNITS.length === 0
+            ? `All ${ACTIVE_UNITS.length} units complete`
+            : `Units 1–${ACTIVE_UNITS.length} active`}
         </span>
       </div>
 
-      {/* Playable Units 1–4 */}
+      {/* Quick Unit 1–16 Jump Strip */}
+      <nav className="unit-jump-strip" aria-label="Jump to unit">
+        {ACTIVE_UNITS.map((u) => (
+          <a key={u.id} href={`#unit-${u.id}`} className="unit-jump-pill">
+            {String(u.id).padStart(2, '0')}
+          </a>
+        ))}
+      </nav>
+
+      {/* Playable Units */}
       {ACTIVE_UNITS.map((unit) => {
         const unitPieces = getPiecesForUnit(unit.id).filter(
           (p) => filter === 'all' || p.source === filter
@@ -150,7 +162,7 @@ export const CourseRoadmap: React.FC<CourseRoadmapProps> = ({
         const primerOpen = openPrimerUnit === unit.id;
 
         return (
-          <section key={unit.id} className="unit-section">
+          <section key={unit.id} id={`unit-${unit.id}`} className="unit-section">
             <div className="unit-header-row">
               <div className="unit-heading">
                 <span className="unit-number">UNIT {String(unit.id).padStart(2, '0')}</span>
@@ -253,19 +265,21 @@ export const CourseRoadmap: React.FC<CourseRoadmapProps> = ({
         );
       })}
 
-      {/* Full 16-Unit Horizon Preview (Units 5-16) */}
-      <section className="upcoming-units">
-        <h3 className="upcoming-title">Upcoming Course Horizon — Units 5–16 (Batch 2)</h3>
-        <div className="upcoming-list">
-          {UPCOMING_UNITS.map((u) => (
-            <div key={u.id} className="upcoming-item">
-              <span className="unit-number">UNIT {String(u.id).padStart(2, '0')}</span>
-              <strong>{u.title}</strong>
-              {u.subtitle}
-            </div>
-          ))}
-        </div>
-      </section>
+      {/* Full 16-Unit Horizon Preview */}
+      {UPCOMING_UNITS.length > 0 && (
+        <section className="upcoming-units">
+          <h3 className="upcoming-title">Upcoming Course Horizon</h3>
+          <div className="upcoming-list">
+            {UPCOMING_UNITS.map((u) => (
+              <div key={u.id} className="upcoming-item">
+                <span className="unit-number">UNIT {String(u.id).padStart(2, '0')}</span>
+                <strong>{u.title}</strong>
+                {u.subtitle}
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 };

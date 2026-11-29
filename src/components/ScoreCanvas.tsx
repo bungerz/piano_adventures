@@ -16,7 +16,6 @@ import {
 } from 'vexflow';
 import {
   DURATION_BEATS,
-  pitchAccidental,
   pitchToVexKey,
   type Duration,
   type Measure,
@@ -57,14 +56,28 @@ function durationToVex(dur: Duration): { base: string; dots: number } {
   }
 }
 
+const KEY_SIG_ACCIDENTALS: Record<string, Record<string, '#' | 'b'>> = {
+  C: {},
+  G: { F: '#' },
+  D: { F: '#', C: '#' },
+  A: { F: '#', C: '#', G: '#' },
+  F: { B: 'b' },
+  Bb: { B: 'b', E: 'b' },
+  Eb: { B: 'b', E: 'b', A: 'b' },
+};
+
 function createVexNotes(
   events: NoteEvent[],
   clef: 'treble' | 'bass',
   dimmed: boolean,
   inkColor: string,
-  dimColor: string
+  dimColor: string,
+  keySignature: string
 ): StaveNote[] {
   const color = dimmed ? dimColor : inkColor;
+  const keyAcc = KEY_SIG_ACCIDENTALS[keySignature] ?? {};
+  // Track active accidental per pitch letter+octave within the measure
+  const barAccState = new Map<string, '#' | 'b' | ''>();
 
   return events.map((ev) => {
     const { base, dots } = durationToVex(ev.duration);
@@ -90,9 +103,19 @@ function createVexNotes(
 
     if (!isRest) {
       ev.keys.forEach((k, idx) => {
-        const acc = pitchAccidental(k);
-        if (acc) {
-          note.addModifier(new Accidental(acc), idx);
+        const m = /^([A-Ga-g])([#b]?)(-?\d)$/.exec(k.trim());
+        if (!m) return;
+        const letter = m[1].toUpperCase();
+        const desired = (m[2] || '') as '#' | 'b' | '';
+        const octave = m[3];
+        const pitchSlot = `${letter}${octave}`;
+        const active = barAccState.has(pitchSlot)
+          ? barAccState.get(pitchSlot)!
+          : (keyAcc[letter] ?? '');
+
+        if (desired !== active) {
+          note.addModifier(new Accidental(desired === '' ? 'n' : desired), idx);
+          barAccState.set(pitchSlot, desired);
         }
       });
 
@@ -294,6 +317,11 @@ const VexSystemBlock: React.FC<SystemBlockProps> = React.memo(
           }
         }
 
+        if (m.repeatStart) {
+          trebleStave.setBegBarType(4);
+          bassStave.setBegBarType(4);
+        }
+
         if (m.number === piece.measures.length) {
           trebleStave.setEndBarType(m.repeatEnd ? 5 : 3);
           bassStave.setEndBarType(m.repeatEnd ? 5 : 3);
@@ -335,14 +363,16 @@ const VexSystemBlock: React.FC<SystemBlockProps> = React.memo(
           'treble',
           handFocus === 'lh',
           inkColor,
-          dimColor
+          dimColor,
+          piece.keySignature
         );
         const lhNotes = createVexNotes(
           m.lh,
           'bass',
           handFocus === 'rh',
           inkColor,
-          dimColor
+          dimColor,
+          piece.keySignature
         );
 
         rhNotes.forEach((vn, evIdx) => {
