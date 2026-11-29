@@ -266,11 +266,12 @@ export class ScoreFollower {
     let timingErrorMs = 0;
 
     if (this.mode === 'rhythm') {
-      if (this.state.rhythmStartMs === null) {
-        this.state.rhythmStartMs = input.timeMs;
-      }
       const firstGlobalBeat = this.state.slices[0]?.globalBeat ?? 0;
       const msPerBeat = 60000 / Math.max(30, this.state.bpm);
+      if (this.state.rhythmStartMs === null) {
+        this.state.rhythmStartMs =
+          input.timeMs - (slice.globalBeat - firstGlobalBeat) * msPerBeat;
+      }
       const expectedMs =
         this.state.rhythmStartMs + (slice.globalBeat - firstGlobalBeat) * msPerBeat;
       timingErrorMs = input.timeMs - expectedMs;

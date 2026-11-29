@@ -144,9 +144,11 @@ export const CourseRoadmap: React.FC<CourseRoadmapProps> = ({
         </span>
       </div>
 
-      {/* Quick Unit 1–16 Jump Strip */}
+      {/* Quick Unit Jump Strip (only units matching active filter) */}
       <nav className="unit-jump-strip" aria-label="Jump to unit">
-        {ACTIVE_UNITS.map((u) => (
+        {ACTIVE_UNITS.filter((u) =>
+          getPiecesForUnit(u.id).some((p) => filter === 'all' || p.source === filter)
+        ).map((u) => (
           <a key={u.id} href={`#unit-${u.id}`} className="unit-jump-pill">
             {String(u.id).padStart(2, '0')}
           </a>

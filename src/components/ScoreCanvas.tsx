@@ -22,7 +22,7 @@ import {
   type NoteEvent,
   type Piece,
 } from '../data/schema';
-import type { BeatSlice, HandFocus } from '../engine/ScoreFollower';
+import { buildBeatSlices, type BeatSlice, type HandFocus } from '../engine/ScoreFollower';
 
 interface ScoreCanvasProps {
   piece: Piece;
@@ -32,9 +32,9 @@ interface ScoreCanvasProps {
   handFocus: HandFocus;
   loopRange: [number, number] | null;
   loopAnchor?: number | null;
+  showCursor?: boolean;
   theme: 'ivory' | 'night';
   onMeasureClick: (measureNumber: number) => void;
-  onNoteClick?: (midis: number[]) => void;
 }
 
 function durationToVex(dur: Duration): { base: string; dots: number } {
@@ -175,7 +175,6 @@ function attachSystemTiesAndSlurs(
 
     // Ties (including chords & cross-measure ties within the system)
     if (ev.tieStart && ev.keys.length > 0) {
-      // Find next non-rest note in this voice
       let nextMatch: { ev: NoteEvent; note: StaveNote } | null = null;
       for (let j = i + 1; j < entries.length; j++) {
         if (entries[j].ev.keys.length > 0) {
@@ -183,21 +182,41 @@ function attachSystemTiesAndSlurs(
           break;
         }
       }
-      const indices = ev.keys.map((_, idx) => idx);
       if (nextMatch) {
-        const tie = new StaveTie({
-          first_note: note,
-          last_note: nextMatch.note,
-          first_indices: indices,
-          last_indices: indices.slice(0, nextMatch.ev.keys.length),
+        // Pair exact matching pitch indices so single-to-chord or differing-size chord ties never throw
+        const firstIndices: number[] = [];
+        const lastIndices: number[] = [];
+        ev.keys.forEach((k, fi) => {
+          const li = nextMatch!.ev.keys.indexOf(k);
+          if (li !== -1) {
+            firstIndices.push(fi);
+            lastIndices.push(li);
+          }
         });
-        tie.setContext(ctx).draw();
+        // Fallback if enharmonic spelling differs but lengths match
+        if (firstIndices.length === 0 && ev.keys.length === nextMatch.ev.keys.length) {
+          ev.keys.forEach((_, idx) => {
+            firstIndices.push(idx);
+            lastIndices.push(idx);
+          });
+        }
+        if (firstIndices.length > 0) {
+          const tie = new StaveTie({
+            first_note: note,
+            last_note: nextMatch.note,
+            first_indices: firstIndices,
+            last_indices: lastIndices,
+          });
+          tie.setContext(ctx).draw();
+        }
       } else {
-        // Cross-system tie stub at end of line
+        // Cross-system tie stub at end of line (must pass matching last_indices length for chords in VexFlow 4)
+        const indices = ev.keys.map((_, idx) => idx);
         const tie = new StaveTie({
           first_note: note,
           last_note: null,
           first_indices: indices,
+          last_indices: indices,
         });
         tie.setContext(ctx).draw();
       }
@@ -446,11 +465,13 @@ const VexSystemBlock: React.FC<SystemBlockProps> = React.memo(
       attachSystemTiesAndSlurs(ctx, systemLhEntries, 'bass');
 
       if (svgEl) {
+        const firstNotationChild = svgEl.firstChild;
         measureRects.forEach(({ num, x, w }) => {
           const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
           const inLoop =
             (loopStart !== null && loopEnd !== null && num >= loopStart && num <= loopEnd) ||
             loopAnchor === num;
+          rect.setAttribute('data-measure', String(num));
           rect.setAttribute('x', String(x));
           rect.setAttribute('y', '16');
           rect.setAttribute('width', String(w));
@@ -466,7 +487,7 @@ const VexSystemBlock: React.FC<SystemBlockProps> = React.memo(
             e.stopPropagation();
             onMeasureClick(num);
           });
-          svgEl.insertBefore(rect, svgEl.firstChild);
+          svgEl.insertBefore(rect, firstNotationChild);
         });
       }
     }, [
@@ -500,19 +521,21 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
   handFocus,
   loopRange,
   loopAnchor = null,
+  showCursor = true,
   theme,
   onMeasureClick,
-  onNoteClick,
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const systemRefs = useRef<Array<HTMLDivElement | null>>([]);
-  const [width, setWidth] = useState(760);
+  const [width, setWidth] = useState(720);
 
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
     const update = () => {
-      const nextW = Math.floor(el.getBoundingClientRect().width);
+      const cs = getComputedStyle(el);
+      const padX = parseFloat(cs.paddingLeft || '0') + parseFloat(cs.paddingRight || '0');
+      const nextW = Math.floor(el.clientWidth - padX);
       if (nextW > 180) setWidth(nextW);
     };
     update();
@@ -521,8 +544,8 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
     return () => ro.disconnect();
   }, []);
 
-  const activeSlice = slices[activeSliceIndex] ?? null;
-  const measuresPerSystem = width >= 720 ? 4 : width >= 480 ? 3 : 2;
+  const activeSlice = showCursor ? (slices[activeSliceIndex] ?? null) : null;
+  const measuresPerSystem = width >= 660 ? 4 : width >= 460 ? 3 : 2;
 
   const systems = useMemo(() => {
     const groups: Measure[][] = [];
@@ -535,6 +558,7 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
   // Compute compact per-system completed signatures so non-active systems never re-engrave
   const completedBySystem = useMemo(() => {
     const perSys = systems.map(() => [] as string[]);
+    if (!showCursor) return perSys.map(() => '');
     const measureToSys = new Map<number, number>();
     systems.forEach((sys, sIdx) => {
       sys.forEach((m) => measureToSys.set(m.number, sIdx));
@@ -549,7 +573,7 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
       if (sl.lhEventIndex !== null) perSys[sysIdx].push(`${sl.measureNumber}:lh:${sl.lhEventIndex}`);
     });
     return perSys.map((arr) => arr.join(','));
-  }, [completedSlices, slices, systems]);
+  }, [completedSlices, slices, systems, showCursor]);
 
   const activeSystemIdx = useMemo(() => {
     if (!activeSlice) return 0;
@@ -565,9 +589,33 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
     }
   }, [activeSystemIdx]);
 
+  const allPrestaffSlices = useMemo(
+    () => (piece.kind === 'pre-staff' ? buildBeatSlices(piece, 'both', null) : []),
+    [piece]
+  );
+
+  const practiceSliceByPos = useMemo(() => {
+    const map = new Map<string, BeatSlice>();
+    if (piece.kind !== 'pre-staff') return map;
+    for (const s of slices) {
+      map.set(`${s.measureNumber}:${s.beatInMeasure}`, s);
+    }
+    return map;
+  }, [piece.kind, slices]);
+
   if (piece.kind === 'pre-staff') {
     const durLabel = (d: Duration) =>
-      d === 'w' ? '4 beats' : d === 'h.' ? '3 beats' : d === 'h' ? '2 beats' : d === '8' ? '½' : '1';
+      d === 'w'
+        ? '4 beats'
+        : d === 'h.'
+          ? '3 beats'
+          : d === 'h'
+            ? '2 beats'
+            : d === 'q.'
+              ? '1½'
+              : d === '8'
+                ? '½'
+                : '1';
 
     return (
       <div ref={containerRef} className="practice-score-viewport">
@@ -586,54 +634,77 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
                     m.number >= loopRange[0] &&
                     m.number <= loopRange[1]) ||
                   loopAnchor === m.number;
-                const measureSlices = slices.filter((s) => s.measureNumber === m.number);
+                const outsideLoop = loopRange !== null && !inLoop;
+                const measureDisplaySlices = allPrestaffSlices.filter(
+                  (s) => s.measureNumber === m.number
+                );
+                const hasRhInBar = measureDisplaySlices.some((s) => s.rhKeys.length > 0);
+                const hasLhInBar = measureDisplaySlices.some((s) => s.lhKeys.length > 0);
+                const barHandTag =
+                  hasRhInBar && hasLhInBar
+                    ? 'L+R'
+                    : hasRhInBar
+                      ? 'R.H.'
+                      : hasLhInBar
+                        ? 'L.H.'
+                        : '';
+
                 return (
                   <div
                     key={m.number}
-                    className={`prestaff-measure ${inLoop ? 'in-loop' : ''}`}
+                    data-measure={m.number}
+                    className={`prestaff-measure ${inLoop ? 'in-loop' : ''} ${
+                      outsideLoop ? 'outside-loop' : ''
+                    }`}
                     onClick={(e) => {
                       e.stopPropagation();
                       onMeasureClick(m.number);
                     }}
                   >
-                    <div className="prestaff-measure-num">m. {m.number}</div>
+                    <div className="prestaff-measure-num">
+                      <span>m. {m.number}</span>
+                      {barHandTag && <span className="prestaff-hand-tag">{barHandTag}</span>}
+                    </div>
                     <div className="prestaff-beats">
-                      {measureSlices.map((sl) => {
-                        const isActive = activeSlice?.index === sl.index;
-                        const isHit = completedSlices.has(sl.index);
-                        const isLhOnly = sl.rhKeys.length === 0 && sl.lhKeys.length > 0;
+                      {measureDisplaySlices.map((disp) => {
+                        const practiceSlice = practiceSliceByPos.get(
+                          `${disp.measureNumber}:${disp.beatInMeasure}`
+                        );
+                        const isActive =
+                          practiceSlice !== undefined && activeSlice?.index === practiceSlice.index;
+                        const isHit =
+                          showCursor &&
+                          practiceSlice !== undefined &&
+                          completedSlices.has(practiceSlice.index);
+                        const isDimmedHand = !outsideLoop && practiceSlice === undefined;
+                        const isLhOnly = disp.rhKeys.length === 0 && disp.lhKeys.length > 0;
+
+                        const rhF = disp.rhFingerings.join('+');
+                        const lhF = disp.lhFingerings.join('+');
                         const fingers =
-                          sl.rhFingerings.length > 0
-                            ? sl.rhFingerings.join('+')
-                            : sl.lhFingerings.length > 0
-                              ? sl.lhFingerings.join('+')
-                              : '•';
+                          rhF && lhF ? `${lhF}/${rhF}` : rhF || lhF || '•';
+
                         const ev =
-                          sl.rhEventIndex !== null
-                            ? m.rh[sl.rhEventIndex]
-                            : sl.lhEventIndex !== null
-                              ? m.lh[sl.lhEventIndex]
+                          disp.rhEventIndex !== null
+                            ? m.rh[disp.rhEventIndex]
+                            : disp.lhEventIndex !== null
+                              ? m.lh[disp.lhEventIndex]
                               : null;
 
                         return (
-                          <button
-                            type="button"
-                            key={sl.index}
+                          <div
+                            key={disp.index}
                             className={`prestaff-note ${isLhOnly ? 'hand-lh' : 'hand-rh'} ${
                               isActive ? 'active' : ''
-                            } ${isHit ? 'hit' : ''}`}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              onNoteClick?.(sl.expectedMidis);
-                            }}
+                            } ${isHit ? 'hit' : ''} ${isDimmedHand ? 'dimmed-hand' : ''}`}
                           >
                             <span className="prestaff-finger">{fingers}</span>
                             <span className="prestaff-key-label">
-                              {sl.expectedKeys.map((k) => k.replace(/\d+$/, '')).join('+')}
+                              {disp.expectedKeys.map((k) => k.replace(/\d+$/, '')).join('+')}
                             </span>
                             {ev?.lyric && <span className="prestaff-lyric">{ev.lyric}</span>}
                             {ev && <span className="prestaff-dur">{durLabel(ev.duration)}</span>}
-                          </button>
+                          </div>
                         );
                       })}
                     </div>

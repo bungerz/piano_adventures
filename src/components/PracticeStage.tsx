@@ -91,10 +91,12 @@ export const PracticeStage: React.FC<PracticeStageProps> = ({
   const levelBarRef = useRef<HTMLDivElement | null>(null);
   const audioSheetOpenRef = useRef<boolean>(false);
   const hintVisibleRef = useRef<boolean>(false);
+  const chromeHiddenRef = useRef<boolean>(false);
   const lastDetectedMidiRef = useRef<number>(0);
 
   audioSheetOpenRef.current = audioSheetOpen;
   hintVisibleRef.current = hintVisible;
+  chromeHiddenRef.current = chromeHidden;
 
   const clearTransientTimers = useCallback(() => {
     for (const id of transientTimersRef.current) {
@@ -104,6 +106,14 @@ export const PracticeStage: React.FC<PracticeStageProps> = ({
   }, []);
 
   const hasDuet = useMemo(() => piece.measures.some((m) => Boolean(m.duet)), [piece]);
+  const hasRhNotes = useMemo(
+    () => piece.measures.some((m) => m.rh.some((ev) => ev.keys.length > 0)),
+    [piece]
+  );
+  const hasLhNotes = useMemo(
+    () => piece.measures.some((m) => m.lh.some((ev) => ev.keys.length > 0)),
+    [piece]
+  );
 
   // Keep Z Fold8 Ultra screen softly awake while practicing
   useWakeLock(listening || demoPlaying);
@@ -122,9 +132,12 @@ export const PracticeStage: React.FC<PracticeStageProps> = ({
     };
   }, [clearTransientTimers]);
 
-  // Reset tempo cleanly if piece changes
+  // Reset tempo & hand focus cleanly if piece changes
   useEffect(() => {
     setBpm(piece.defaultBpm);
+    setHandFocus('both');
+    setLoopRange(null);
+    setLoopAnchor(null);
   }, [piece.id, piece.defaultBpm]);
 
   // Rebuild ScoreFollower whenever piece, handFocus, or loopRange changes
@@ -160,17 +173,17 @@ export const PracticeStage: React.FC<PracticeStageProps> = ({
 
   const activeSlice = slices[activeSliceIndex] ?? null;
 
-  // Schedule auto-fade of chrome after 1.8s of listening (not in Flex mode)
+  // Schedule auto-fade of chrome after 1.8s of listening (not in Flex mode or while summary is shown)
   const scheduleChromeFade = useCallback(() => {
     if (chromeTimerRef.current) window.clearTimeout(chromeTimerRef.current);
-    if (!listening || flexForced || audioSheetOpen) {
+    if (!listening || flexForced || audioSheetOpen || summary !== null) {
       setChromeHidden(false);
       return;
     }
     chromeTimerRef.current = window.setTimeout(() => {
       setChromeHidden(true);
     }, 1800);
-  }, [listening, flexForced, audioSheetOpen]);
+  }, [listening, flexForced, audioSheetOpen, summary]);
 
   useEffect(() => {
     scheduleChromeFade();
@@ -272,6 +285,17 @@ export const PracticeStage: React.FC<PracticeStageProps> = ({
         timeMs: frame.timeMs,
       });
 
+      if (!res.advanced && mode !== 'free' && frame.onset && frame.activeMidis.length > 0) {
+        const anyExpected = frame.activeMidis.some((m) => current.expectedMidis.includes(m));
+        if (!anyExpected) {
+          setBreathState('miss');
+          const missId = window.setTimeout(() => {
+            setBreathState((curr) => (curr === 'idle' ? 'idle' : 'listening'));
+          }, 320);
+          transientTimersRef.current.push(missId);
+        }
+      }
+
       if (res.advanced && res.verdict) {
         setHintVisible(false);
         setCompletedSlices((prev) => {
@@ -340,6 +364,12 @@ export const PracticeStage: React.FC<PracticeStageProps> = ({
       if (sourceMode !== 'mic') {
         const devices = await mgr.connectMidi(setMidiDevices);
         setMidiDevices(devices);
+        if (sourceMode === 'midi' && devices.length === 0) {
+          setMicError(
+            'No MIDI keyboard detected. Connect your Casio CT-S1 via Bluetooth/USB-C or switch back to Mic in Audio settings.'
+          );
+          return;
+        }
       }
     } catch (err) {
       setMicError(
@@ -376,13 +406,14 @@ export const PracticeStage: React.FC<PracticeStageProps> = ({
 
   const toggleDemoPlayback = (trackOverride?: PlaybackTrack) => {
     const targetTrack: PlaybackTrack = trackOverride ?? handFocus;
-    setDemoTrack(targetTrack);
 
-    if (demoPlaying && !trackOverride) {
+    // Clicking the active playback button (Play or Duet) stops playback cleanly
+    if (demoPlaying && (!trackOverride || demoTrack === trackOverride)) {
       stopDemo();
       return;
     }
 
+    setDemoTrack(targetTrack);
     stopListening();
     setSummary(null);
     setDemoPlaying(true);
@@ -403,15 +434,21 @@ export const PracticeStage: React.FC<PracticeStageProps> = ({
       onFinish: () => {
         setDemoPlaying(false);
         setCountInBeat(0);
+        setActiveSliceIndex(0);
       },
     });
   };
 
   const handleMeasureClick = useCallback(
     (measureNumber: number) => {
-      setChromeHidden(false);
+      // If chrome is auto-hidden during practice, first tap wakes controls without anchoring a loop
+      if (chromeHiddenRef.current) {
+        setChromeHidden(false);
+        scheduleChromeFade();
+        return;
+      }
+      if (demoPlaying) stopDemo();
       if (loopRange) {
-        // Clear existing loop if clicking outside or same bar
         setLoopRange(null);
         setLoopAnchor(null);
         return;
@@ -425,22 +462,28 @@ export const PracticeStage: React.FC<PracticeStageProps> = ({
         setLoopAnchor(null);
       }
     },
-    [loopAnchor, loopRange]
+    [loopAnchor, loopRange, demoPlaying, stopDemo, scheduleChromeFade]
   );
 
-  const handlePlayReference = useCallback((midis: number[]) => {
-    midis.forEach((m) => synthRef.current?.playNote(m, 0.75, 0.72));
-  }, []);
+  const handlePlayReference = useCallback(
+    (midis: number[]) => {
+      if (chromeHiddenRef.current) {
+        setChromeHidden(false);
+        scheduleChromeFade();
+        return;
+      }
+      midis.forEach((m) => synthRef.current?.playNote(m, 0.75, 0.72));
+    },
+    [scheduleChromeFade]
+  );
 
   const handleRestart = () => {
+    if (demoPlaying) stopDemo();
     followerRef.current?.reset();
     setActiveSliceIndex(0);
     setCompletedSlices(new Set());
     setSummary(null);
     setHintVisible(false);
-    if (listening && mode === 'rhythm') {
-      followerRef.current?.startRhythmClock(performance.now() + 200);
-    }
   };
 
   const handleSurfaceTap = () => {
@@ -459,6 +502,23 @@ export const PracticeStage: React.FC<PracticeStageProps> = ({
     >
       {/* 3px Peripheral Breath Bar */}
       <div className={`peripheral-bar state-${breathState}`} aria-hidden="true" />
+
+      {/* Whisper-quiet live-mic indicator when chrome is auto-hidden */}
+      {chromeHidden && listening && !flexForced && (
+        <button
+          type="button"
+          className="chrome-wake-pill"
+          onClick={(e) => {
+            e.stopPropagation();
+            setChromeHidden(false);
+            scheduleChromeFade();
+          }}
+          aria-label="Show practice controls"
+        >
+          <span className="chrome-wake-dot" />
+          <span>Controls</span>
+        </button>
+      )}
 
       {/* Centered Translucent Count-In */}
       {countInBeat > 0 && (
@@ -577,9 +637,9 @@ export const PracticeStage: React.FC<PracticeStageProps> = ({
           handFocus={handFocus}
           loopRange={loopRange}
           loopAnchor={loopAnchor}
+          showCursor={mode !== 'free' || demoPlaying}
           theme={theme}
           onMeasureClick={handleMeasureClick}
-          onNoteClick={handlePlayReference}
         />
       </main>
 
@@ -699,7 +759,10 @@ export const PracticeStage: React.FC<PracticeStageProps> = ({
                 min={Math.max(40, Math.round(piece.defaultBpm * 0.45))}
                 max={Math.round(piece.defaultBpm * 1.25)}
                 value={bpm}
-                onChange={(e) => setBpm(Number(e.target.value))}
+                onChange={(e) => {
+                  if (demoPlaying) stopDemo();
+                  setBpm(Number(e.target.value));
+                }}
                 aria-label="Practice tempo BPM"
               />
               <span className="tempo-readout">{bpm} BPM</span>
@@ -711,16 +774,21 @@ export const PracticeStage: React.FC<PracticeStageProps> = ({
             <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
               {(
                 [
-                  ['both', 'Both'],
-                  ['rh', 'R.H.'],
-                  ['lh', 'L.H.'],
+                  ['both', 'Both', true],
+                  ['rh', 'R.H.', hasRhNotes],
+                  ['lh', 'L.H.', hasLhNotes],
                 ] as const
-              ).map(([hKey, label]) => (
+              ).map(([hKey, label, available]) => (
                 <button
                   key={hKey}
                   type="button"
+                  disabled={!available}
+                  title={available ? `Practice ${label}` : `No ${label} notes in this piece`}
                   className={`chip-btn ${handFocus === hKey ? 'active' : ''}`}
-                  onClick={() => setHandFocus(hKey)}
+                  onClick={() => {
+                    if (demoPlaying) stopDemo();
+                    setHandFocus(hKey);
+                  }}
                 >
                   {label}
                 </button>

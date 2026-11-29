@@ -248,32 +248,55 @@ export class PianoSynth {
       );
     }
     if (options.track === 'duet' || options.track === 'both+duet') {
-      const duetRh = measures.flatMap((m) => m.duet?.rh ?? []);
-      const duetLh = measures.flatMap((m) => m.duet?.lh ?? []);
-      if (duetRh.length > 0) {
+      const hasAnyDuet = measures.some((m) => Boolean(m.duet));
+      if (hasAnyDuet) {
+        const padRest = (m: (typeof measures)[number]): NoteEvent[] => {
+          const beats = m.rh.reduce((s, e) => s + DURATION_BEATS[e.duration], 0);
+          if (Math.abs(beats - 4) < 1e-6) return [{ keys: [], duration: 'w' }];
+          if (Math.abs(beats - 3) < 1e-6) return [{ keys: [], duration: 'h.' }];
+          if (Math.abs(beats - 2) < 1e-6) return [{ keys: [], duration: 'h' }];
+          return [{ keys: [], duration: 'q' }];
+        };
+        const duetRh = measures.flatMap((m) => m.duet?.rh ?? padRest(m));
+        const duetLh = measures.flatMap((m) => m.duet?.lh ?? padRest(m));
         this.scheduleLinearVoice(duetRh, pieceStartSec, secPerQuarter, true);
-      }
-      if (duetLh.length > 0) {
         this.scheduleLinearVoice(duetLh, pieceStartSec, secPerQuarter, true);
       }
     }
 
-    // Schedule beat callbacks & optional metronome
+    // Schedule playhead callbacks on every unique note onset (including 8th notes!) + metronome clicks
     for (const m of measures) {
       const mStart = cursorSec;
       const mQuarters = m.rh.reduce((s, e) => s + DURATION_BEATS[e.duration], 0);
       const mDurSec = mQuarters * secPerQuarter;
 
+      // Metronome pulse on main beats
       const beatStepQuarters = 4 / beatUnit;
-      const numBeats = Math.round(mQuarters / beatStepQuarters);
-      for (let b = 0; b < numBeats; b++) {
-        const bTime = mStart + b * beatStepQuarters * secPerQuarter;
-        if (options.metronome) {
+      const numBeats = Math.max(1, Math.round(mQuarters / beatStepQuarters));
+      if (options.metronome) {
+        for (let b = 0; b < numBeats; b++) {
+          const bTime = mStart + b * beatStepQuarters * secPerQuarter;
           this.playMetronomeClick(b === 0, bTime, true);
         }
+      }
+
+      // Unique rhythmic attack offsets across RH & LH so 8th notes advance playhead smoothly
+      const offsets = new Set<number>();
+      let acc = 0;
+      for (const ev of m.rh) {
+        offsets.add(Math.round(acc * 1000) / 1000);
+        acc += DURATION_BEATS[ev.duration];
+      }
+      acc = 0;
+      for (const ev of m.lh) {
+        offsets.add(Math.round(acc * 1000) / 1000);
+        acc += DURATION_BEATS[ev.duration];
+      }
+      for (const beatOff of Array.from(offsets).sort((a, b) => a - b)) {
+        const bTime = mStart + beatOff * secPerQuarter;
         const delayMs = Math.max(0, (bTime - ctx.currentTime) * 1000);
         const timerId = window.setTimeout(() => {
-          if (this.isPlaying) options.onStep?.(m.number, b * beatStepQuarters);
+          if (this.isPlaying) options.onStep?.(m.number, beatOff);
         }, delayMs);
         this.activeTimers.push(timerId);
       }
