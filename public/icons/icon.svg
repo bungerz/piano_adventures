@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#FBF8F1"/>
+  <rect x="28" y="28" width="456" height="456" rx="88" fill="none" stroke="#1C1A17" stroke-opacity="0.12" stroke-width="3"/>
+  <!-- Five subtle staff lines -->
+  <g stroke="#1C1A17" stroke-opacity="0.18" stroke-width="4" stroke-linecap="round">
+    <line x1="96" y1="196" x2="416" y2="196"/>
+    <line x1="96" y1="226" x2="416" y2="226"/>
+    <line x1="96" y1="256" x2="416" y2="256"/>
+    <line x1="96" y1="286" x2="416" y2="286"/>
+    <line x1="96" y1="316" x2="416" y2="316"/>
+  </g>
+  <!-- Minimal poetic beamed eighth notes + gentle sage pulse ring -->
+  <circle cx="196" cy="286" r="34" fill="#2F6B4F" fill-opacity="0.16"/>
+  <ellipse cx="196" cy="286" rx="22" ry="16" transform="rotate(-18 196 286)" fill="#1C1A17"/>
+  <ellipse cx="316" cy="256" rx="22" ry="16" transform="rotate(-18 316 256)" fill="#1C1A17"/>
+  <path d="M215 280 V168 L335 142 V250" fill="none" stroke="#1C1A17" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M215 168 L335 142" stroke="#2F6B4F" stroke-width="14" stroke-linecap="round"/>
+</svg>

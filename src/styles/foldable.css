@@ -1,0 +1,133 @@
+/* ==========================================================================
+   Cadence — Samsung Galaxy Z Fold8 Ultra Ergonomics
+   Unfolded 8.0" (10:9) · Flex / Tabletop Mode · Cover Screen 6.5" (21:9)
+   ========================================================================== */
+
+/* Unfolded 8.0" (2504x2256 -> ~835x752 CSS px, near 10:9) & Tablets */
+@media (min-width: 680px) {
+  .roadmap-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .practice-score-viewport {
+    padding-inline: clamp(20px, 4vw, 56px);
+  }
+
+  .piece-header-inline {
+    padding-inline: clamp(20px, 4vw, 56px);
+  }
+}
+
+/* Wide Desktop / Landscape Unfolded */
+@media (min-width: 1024px) {
+  .roadmap-shell {
+    max-width: 980px;
+  }
+}
+
+/* Z Fold8 Ultra Cover Screen (21:9 narrow portrait, <= 460px) */
+@media (max-width: 460px) {
+  .roadmap-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .practice-topbar {
+    padding-inline: 10px;
+    gap: 6px;
+  }
+
+  .practice-controls-bar {
+    padding: 8px 10px calc(8px + var(--sab));
+    gap: 6px;
+  }
+
+  .mode-pill-label {
+    font-size: 12px;
+  }
+
+  .tempo-readout {
+    min-width: 54px;
+    font-size: 12px;
+  }
+
+  .piece-title-serif {
+    font-size: 24px;
+  }
+}
+
+/* ==========================================================================
+   Flex / Tabletop Mode (Folded ~115deg on the Casio CT-S1)
+   Native CSS Viewport Segments API + Manual 1-Tap Flex Toggle fallback
+   ========================================================================== */
+
+@media (vertical-viewport-segments: 2) {
+  .practice-stage {
+    display: grid;
+    grid-template-rows: auto calc(env(viewport-segment-height 0 0, 52%) - 58px) 1fr;
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  .practice-score-pane {
+    height: 100%;
+    overflow-y: auto;
+    border-bottom: 1px solid var(--ink-hairline);
+  }
+
+  .practice-flex-deck {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 12px 18px calc(12px + var(--sab));
+    background: var(--bg-surface);
+    overflow-y: auto;
+  }
+}
+
+/* Manual Flex / Tabletop Mode (works even if browser doesn't expose hinge API) */
+.practice-stage.flex-forced {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1.05fr) minmax(0, 0.95fr);
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.practice-stage.flex-forced .practice-score-pane {
+  min-height: 0;
+  overflow-y: auto;
+  border-bottom: 1px solid var(--ink-hairline);
+}
+
+.practice-stage.flex-forced .practice-flex-deck {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 18px calc(12px + var(--sab));
+  background: var(--bg-surface);
+  overflow-y: auto;
+}
+
+/* On standard unfolded flat mode, flex-deck becomes a sleek auto-fading bottom dock */
+.practice-stage:not(.flex-forced) .practice-flex-deck {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 30;
+  transition: opacity var(--dur-chrome) var(--ease-quiet),
+    transform var(--dur-chrome) var(--ease-out);
+}
+
+.practice-stage:not(.flex-forced).chrome-hidden .practice-flex-deck {
+  opacity: 0;
+  transform: translateY(14px);
+  pointer-events: none;
+}
+
+.practice-stage:not(.flex-forced).chrome-hidden .practice-topbar {
+  opacity: 0;
+  transform: translateY(-10px);
+  pointer-events: none;
+}

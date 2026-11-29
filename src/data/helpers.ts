@@ -1,0 +1,53 @@
+import type { Articulation, Duration, DynamicMark, Measure, NoteEvent } from './schema';
+
+export interface NoteOpts {
+  f?: number | number[];
+  art?: Articulation;
+  tieStart?: boolean;
+  tieEnd?: boolean;
+  slurStart?: boolean;
+  slurEnd?: boolean;
+  lyric?: string;
+  dyn?: DynamicMark;
+}
+
+/** Shorthand builder for a single note or chord NoteEvent. */
+export function n(
+  keys: string | string[],
+  duration: Duration,
+  opts?: NoteOpts
+): NoteEvent {
+  const keyArr = Array.isArray(keys) ? keys : [keys];
+  const ev: NoteEvent = { keys: keyArr, duration };
+  if (opts?.f !== undefined) {
+    ev.fingerings = Array.isArray(opts.f) ? opts.f : [opts.f];
+  }
+  if (opts?.art) ev.articulation = opts.art;
+  if (opts?.tieStart) ev.tieStart = true;
+  if (opts?.tieEnd) ev.tieEnd = true;
+  if (opts?.slurStart) ev.slurStart = true;
+  if (opts?.slurEnd) ev.slurEnd = true;
+  if (opts?.lyric) ev.lyric = opts.lyric;
+  if (opts?.dyn) ev.dynamic = opts.dyn;
+  return ev;
+}
+
+/** Shorthand builder for a rest NoteEvent. */
+export function r(duration: Duration): NoteEvent {
+  return { keys: [], duration };
+}
+
+/** Whole-measure rest helper for 4/4 or 3/4. */
+export function restBar(beats: 4 | 3 = 4): NoteEvent[] {
+  return [r(beats === 4 ? 'w' : 'h.')];
+}
+
+/** Shorthand measure builder. */
+export function bar(
+  number: number,
+  rh: NoteEvent[],
+  lh: NoteEvent[],
+  extra?: Omit<Measure, 'number' | 'rh' | 'lh'>
+): Measure {
+  return { number, rh, lh, ...extra };
+}
