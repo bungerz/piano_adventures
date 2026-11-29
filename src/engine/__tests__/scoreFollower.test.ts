@@ -72,6 +72,30 @@ describe('ScoreFollower & Rhythm Coach', () => {
     expect(p2.advanced).toBe(true);
   });
 
+  it('expires stale partial chord notes after 180ms so accidental earlier notes cannot falsely match', () => {
+    const piece = getPieceById('a1-u4-c-chord-warmup')!;
+    const follower = new ScoreFollower(piece, { mode: 'wait', loopRange: [3, 3] });
+
+    // Student accidentally strikes C3 (48) alone at t=1000
+    const p1 = follower.processInput({
+      activeMidis: [48],
+      chordMatched: false,
+      onset: true,
+      timeMs: 1000,
+    });
+    expect(p1.advanced).toBe(false);
+
+    // 500ms later, student plays E3+G3 (52, 55) without C3 — must NOT advance because C3 expired!
+    const p2 = follower.processInput({
+      activeMidis: [52, 55],
+      chordMatched: false,
+      onset: true,
+      timeMs: 1500,
+    });
+    expect(p2.advanced).toBe(false);
+    expect(follower.getState().currentIndex).toBe(0);
+  });
+
   it('judges rhythm accurately in Rhythm Coach mode and identifies rushing measures', () => {
     const piece = getPieceById('a1-u1-c-pentascale')!;
     // Loop measures 1-2 (8 quarter notes at 120 BPM = 500ms per beat)

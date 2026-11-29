@@ -4,12 +4,16 @@ export type PlaybackTrack = 'both' | 'rh' | 'lh' | 'duet' | 'both+duet';
 
 /**
  * 100% Offline Acoustic Piano Synthesizer + Woodblock Metronome
- * Crafted with Web Audio API: velocity-sensitive harmonic partials, gentle
- * hammer percussive transient, and warm low-pass body resonance.
+ *
+ * Uses a dedicated per-playback sessionGain + oscillator registry so calling
+ * stop() immediately silences all scheduled future notes and tails cleanly.
+ * Also sustains cross-measure tied notes accurately across barlines.
  */
 export class PianoSynth {
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
+  private sessionGain: GainNode | null = null;
+  private sessionNodes: AudioScheduledSourceNode[] = [];
   private activeTimers: number[] = [];
   private isPlaying = false;
 
@@ -22,7 +26,6 @@ export class PianoSynth {
       this.masterGain = this.ctx.createGain();
       this.masterGain.gain.value = 0.72;
 
-      // Subtle soft compressor to prevent clipping on rich chords + duets
       const comp = this.ctx.createDynamicsCompressor();
       comp.threshold.value = -14;
       comp.ratio.value = 3.5;
@@ -35,6 +38,17 @@ export class PianoSynth {
     return this.ctx;
   }
 
+  private getOutputNode(useSession: boolean): GainNode {
+    const ctx = this.ensureContext();
+    if (!useSession) return this.masterGain!;
+    if (!this.sessionGain) {
+      this.sessionGain = ctx.createGain();
+      this.sessionGain.gain.value = 1;
+      this.sessionGain.connect(this.masterGain!);
+    }
+    return this.sessionGain;
+  }
+
   /**
    * Play a single warm acoustic piano note at a scheduled AudioContext time.
    */
@@ -43,9 +57,11 @@ export class PianoSynth {
     durationSec = 0.6,
     velocity = 0.7,
     startTime?: number,
-    isDuet = false
+    isDuet = false,
+    useSession = false
   ): void {
     const ctx = this.ensureContext();
+    const out = this.getOutputNode(useSession);
     const t0 = startTime ?? ctx.currentTime;
     const midi = typeof pitchOrMidi === 'number' ? pitchOrMidi : pitchToMidi(pitchOrMidi);
     const freq = midiToFreq(midi);
@@ -53,7 +69,6 @@ export class PianoSynth {
     const noteGain = ctx.createGain();
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
-    // Warmer tone for duet accompaniment so student's piano cuts cleanly through
     const brightness = isDuet ? 1800 : 2800 + velocity * 2600;
     filter.frequency.setValueAtTime(Math.min(7200, freq * 4.5 + brightness * 0.4), t0);
     filter.frequency.exponentialRampToValueAtTime(
@@ -67,7 +82,6 @@ export class PianoSynth {
     noteGain.gain.exponentialRampToValueAtTime(amp * 0.42, t0 + Math.min(0.32, durationSec * 0.7));
     noteGain.gain.exponentialRampToValueAtTime(0.0008, t0 + durationSec + 0.24);
 
-    // 3 warm partials (fundamental, octave, 12th with subtle natural detune)
     const partials: Array<{ mult: number; gain: number; type: OscillatorType; detune: number }> = [
       { mult: 1, gain: 1.0, type: 'triangle', detune: 0 },
       { mult: 2, gain: 0.34, type: 'sine', detune: 1.2 },
@@ -85,17 +99,21 @@ export class PianoSynth {
       pGain.connect(filter);
       osc.start(t0);
       osc.stop(t0 + durationSec + 0.3);
+      if (useSession) {
+        this.sessionNodes.push(osc);
+      }
     });
 
     filter.connect(noteGain);
-    noteGain.connect(this.masterGain!);
+    noteGain.connect(out);
   }
 
   /**
    * Gentle acoustic woodblock click for count-ins and metronome.
    */
-  playMetronomeClick(accent = false, startTime?: number): void {
+  playMetronomeClick(accent = false, startTime?: number, useSession = false): void {
     const ctx = this.ensureContext();
+    const out = this.getOutputNode(useSession);
     const t0 = startTime ?? ctx.currentTime;
 
     const osc = ctx.createOscillator();
@@ -109,9 +127,53 @@ export class PianoSynth {
     gain.gain.exponentialRampToValueAtTime(0.0008, t0 + 0.055);
 
     osc.connect(gain);
-    gain.connect(this.masterGain!);
+    gain.connect(out);
     osc.start(t0);
     osc.stop(t0 + 0.065);
+    if (useSession) {
+      this.sessionNodes.push(osc);
+    }
+  }
+
+  /**
+   * Flatten a voice across selected measures so cross-measure ties sustain cleanly.
+   */
+  private scheduleLinearVoice(
+    events: NoteEvent[],
+    startSec: number,
+    secPerQuarter: number,
+    isDuet: boolean
+  ): void {
+    let localTime = startSec;
+    for (let i = 0; i < events.length; i++) {
+      const ev = events[i];
+      const baseDurSec = DURATION_BEATS[ev.duration] * secPerQuarter;
+
+      if (ev.keys.length > 0 && !ev.tieEnd) {
+        // Extend duration across any chained tied continuations
+        let totalDurSec = baseDurSec;
+        if (ev.tieStart) {
+          let j = i + 1;
+          while (j < events.length && events[j].tieEnd) {
+            totalDurSec += DURATION_BEATS[events[j].duration] * secPerQuarter;
+            if (!events[j].tieStart) break;
+            j++;
+          }
+        }
+        const playDur =
+          ev.articulation === 'staccato' ? totalDurSec * 0.45 : totalDurSec * 0.94;
+        const vel =
+          ev.dynamic === 'p' || ev.dynamic === 'pp'
+            ? 0.48
+            : ev.dynamic === 'f' || ev.dynamic === 'ff'
+              ? 0.88
+              : 0.68;
+        for (const k of ev.keys) {
+          this.playNote(k, playDur, vel, localTime, isDuet, true);
+        }
+      }
+      localTime += baseDurSec;
+    }
   }
 
   /**
@@ -124,7 +186,7 @@ export class PianoSynth {
       track: PlaybackTrack;
       metronome?: boolean;
       countIn?: boolean;
-      loopRange?: [number, number] | null; // 1-indexed measure numbers inclusive
+      loopRange?: [number, number] | null;
       onStep?: (measureNumber: number, beatInMeasure: number) => void;
       onCountIn?: (beatNum: number) => void;
       onFinish?: () => void;
@@ -133,6 +195,9 @@ export class PianoSynth {
     this.stop();
     const ctx = this.ensureContext();
     this.isPlaying = true;
+    this.sessionGain = ctx.createGain();
+    this.sessionGain.gain.value = 1;
+    this.sessionGain.connect(this.masterGain!);
 
     const secPerQuarter = 60 / Math.max(30, options.bpm);
     const [beatsPerMeasure, beatUnit] = piece.timeSignature;
@@ -146,11 +211,10 @@ export class PianoSynth {
 
     let cursorSec = ctx.currentTime + 0.08;
 
-    // Optional 1-bar count-in
     if (options.countIn) {
       for (let b = 0; b < beatsPerMeasure; b++) {
         const beatTime = cursorSec + b * secPerQuarter * (4 / beatUnit);
-        this.playMetronomeClick(b === 0, beatTime);
+        this.playMetronomeClick(b === 0, beatTime, true);
         const delayMs = Math.max(0, (beatTime - ctx.currentTime) * 1000);
         const id = window.setTimeout(() => {
           if (this.isPlaying) options.onCountIn?.(b + 1);
@@ -164,49 +228,48 @@ export class PianoSynth {
       this.activeTimers.push(clearId);
     }
 
-    const scheduleVoice = (events: NoteEvent[], voiceStart: number, isDuet: boolean) => {
-      let localTime = voiceStart;
-      for (const ev of events) {
-        const durSec = DURATION_BEATS[ev.duration] * secPerQuarter;
-        if (ev.keys.length > 0 && !ev.tieEnd) {
-          const playDur = ev.articulation === 'staccato' ? durSec * 0.45 : durSec * 0.94;
-          const vel =
-            ev.dynamic === 'p' || ev.dynamic === 'pp'
-              ? 0.48
-              : ev.dynamic === 'f' || ev.dynamic === 'ff'
-                ? 0.88
-                : 0.68;
-          for (const k of ev.keys) {
-            this.playNote(k, playDur, vel, localTime, isDuet);
-          }
-        }
-        localTime += durSec;
-      }
-    };
+    const pieceStartSec = cursorSec;
 
+    // Schedule flattened voices so cross-measure ties sustain smoothly
+    if (options.track === 'both' || options.track === 'rh' || options.track === 'both+duet') {
+      this.scheduleLinearVoice(
+        measures.flatMap((m) => m.rh),
+        pieceStartSec,
+        secPerQuarter,
+        false
+      );
+    }
+    if (options.track === 'both' || options.track === 'lh' || options.track === 'both+duet') {
+      this.scheduleLinearVoice(
+        measures.flatMap((m) => m.lh),
+        pieceStartSec,
+        secPerQuarter,
+        false
+      );
+    }
+    if (options.track === 'duet' || options.track === 'both+duet') {
+      const duetRh = measures.flatMap((m) => m.duet?.rh ?? []);
+      const duetLh = measures.flatMap((m) => m.duet?.lh ?? []);
+      if (duetRh.length > 0) {
+        this.scheduleLinearVoice(duetRh, pieceStartSec, secPerQuarter, true);
+      }
+      if (duetLh.length > 0) {
+        this.scheduleLinearVoice(duetLh, pieceStartSec, secPerQuarter, true);
+      }
+    }
+
+    // Schedule beat callbacks & optional metronome
     for (const m of measures) {
       const mStart = cursorSec;
       const mQuarters = m.rh.reduce((s, e) => s + DURATION_BEATS[e.duration], 0);
       const mDurSec = mQuarters * secPerQuarter;
 
-      if (options.track === 'both' || options.track === 'rh' || options.track === 'both+duet') {
-        scheduleVoice(m.rh, mStart, false);
-      }
-      if (options.track === 'both' || options.track === 'lh' || options.track === 'both+duet') {
-        scheduleVoice(m.lh, mStart, false);
-      }
-      if ((options.track === 'duet' || options.track === 'both+duet') && m.duet) {
-        scheduleVoice(m.duet.rh, mStart, true);
-        scheduleVoice(m.duet.lh, mStart, true);
-      }
-
-      // Schedule beat callbacks & optional metronome
       const beatStepQuarters = 4 / beatUnit;
       const numBeats = Math.round(mQuarters / beatStepQuarters);
       for (let b = 0; b < numBeats; b++) {
         const bTime = mStart + b * beatStepQuarters * secPerQuarter;
         if (options.metronome) {
-          this.playMetronomeClick(b === 0, bTime);
+          this.playMetronomeClick(b === 0, bTime, true);
         }
         const delayMs = Math.max(0, (bTime - ctx.currentTime) * 1000);
         const timerId = window.setTimeout(() => {
@@ -222,18 +285,64 @@ export class PianoSynth {
     const endTimer = window.setTimeout(() => {
       if (this.isPlaying) {
         this.isPlaying = false;
+        this.sessionNodes = [];
         options.onFinish?.();
       }
     }, totalMs);
     this.activeTimers.push(endTimer);
   }
 
+  /**
+   * Immediately silence all scheduled demo oscillators & clear UI timers.
+   */
   stop(): void {
     this.isPlaying = false;
     for (const id of this.activeTimers) {
       window.clearTimeout(id);
     }
     this.activeTimers = [];
+
+    if (this.sessionGain && this.ctx) {
+      const now = this.ctx.currentTime;
+      try {
+        this.sessionGain.gain.cancelScheduledValues(now);
+        this.sessionGain.gain.setValueAtTime(this.sessionGain.gain.value, now);
+        this.sessionGain.gain.linearRampToValueAtTime(0.0001, now + 0.015);
+      } catch {
+        // Ignore if context already closed
+      }
+      const oldGain = this.sessionGain;
+      const oldNodes = this.sessionNodes;
+      this.sessionGain = null;
+      this.sessionNodes = [];
+
+      window.setTimeout(() => {
+        for (const node of oldNodes) {
+          try {
+            node.stop();
+            node.disconnect();
+          } catch {
+            // Node may have already ended
+          }
+        }
+        try {
+          oldGain.disconnect();
+        } catch {
+          // Already disconnected
+        }
+      }, 25);
+    } else {
+      this.sessionNodes = [];
+    }
+  }
+
+  dispose(): void {
+    this.stop();
+    if (this.ctx) {
+      void this.ctx.close();
+      this.ctx = null;
+      this.masterGain = null;
+    }
   }
 
   getIsPlaying(): boolean {

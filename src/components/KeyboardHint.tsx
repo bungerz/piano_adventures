@@ -24,9 +24,18 @@ export const KeyboardHint: React.FC<KeyboardHintProps> = ({
   onPlayReference,
   onDismiss,
 }) => {
-  // Determine visible 2-octave window centered around active slice / hand anchors
-  const startMidi = 48; // C3
-  const endMidi = 76; // E5
+  // Dynamically shift the ~2.3-octave window (snapped to C octaves) so target notes are never off-screen
+  let startMidi = 48; // C3..E5 default
+  if (activeSlice && activeSlice.expectedMidis.length > 0) {
+    const minNote = Math.min(...activeSlice.expectedMidis);
+    const maxNote = Math.max(...activeSlice.expectedMidis);
+    if (maxNote > 76) {
+      startMidi = 60; // C4..E6 (covers Shining Stars Coda)
+    } else if (minNote < 48) {
+      startMidi = 36; // C2..E4 (covers Roman Trumpets F2)
+    }
+  }
+  const endMidi = startMidi + 28; // e.g. C3..E5, C4..E6, C2..E4
 
   const targetMidis = new Set(activeSlice?.expectedMidis ?? []);
   const fingerByMidi = new Map<number, { finger: number; hand: 'rh' | 'lh' }>();

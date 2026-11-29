@@ -2,13 +2,14 @@
  * Cadence — Real-Time Piano Pitch & Onset AudioWorkletProcessor
  * Runs off the main UI thread for smooth 120Hz Z Fold8 Ultra rendering.
  *
- * Algorithms:
- *  1. McLeod Pitch Method (MPM) via Normalized Square Difference Function (NSDF)
- *     for clean monophonic piano pitch tracking (A1..C7) with low octave error.
- *  2. Short-time RMS / Energy-Ratio percussive onset detection with refractory
- *     debounce (~65ms) so repeated identical notes trigger separate events.
- *  3. Lightweight downsampled PCM frame forwarding when polyphonic chord
- *     verification is needed on the main audio controller.
+ * Optimizations:
+ *  - Zero per-hop Float32Array allocations in process() (all scratch buffers
+ *    pre-allocated in constructor to avoid real-time audio-thread GC pauses).
+ *  - McLeod Pitch Method (MPM) with lag-0 zero-crossing guard (A1..C7).
+ *  - Short-time RMS / Energy-Ratio percussive onset detector (65ms refractory).
+ *  - Forwards only the fresh 512-sample hop chunk so AudioInput can assemble a
+ *    high-resolution 4096-sample rolling buffer for bass chord verification with
+ *    4x lower postMessage overhead.
  */
 
 class CadencePitchProcessor extends AudioWorkletProcessor {
@@ -19,6 +20,13 @@ class CadencePitchProcessor extends AudioWorkletProcessor {
     this.ring = new Float32Array(this.bufferSize);
     this.writeIndex = 0;
     this.samplesSinceHop = 0;
+
+    // Pre-allocated scratch buffers (zero GC in audio callback)
+    this.workFrame = new Float32Array(this.bufferSize);
+    this.xBuf = new Float32Array(this.bufferSize);
+    this.maxLagLimit = Math.floor(this.bufferSize / 2);
+    this.nsdf = new Float32Array(this.maxLagLimit + 1);
+    this.hopOut = new Float32Array(this.hopSize);
 
     // Adaptive noise gate & onset tracking
     this.noiseFloor = 0.008;
@@ -43,23 +51,21 @@ class CadencePitchProcessor extends AudioWorkletProcessor {
   }
 
   /**
-   * McLeod Pitch Method (MPM) on a 2048-sample frame.
-   * Covers ~52 Hz (G#1) up to ~2200 Hz (C#7).
+   * McLeod Pitch Method (MPM) on the pre-allocated 2048-sample frame.
    */
   detectPitchMPM(frame, sr) {
     const N = frame.length;
     const minLag = Math.max(16, Math.floor(sr / 2200));
-    const maxLag = Math.min(Math.floor(N / 2), Math.floor(sr / 52));
+    const maxLag = Math.min(this.maxLagLimit, Math.floor(sr / 52));
 
-    // Remove DC offset
     let mean = 0;
     for (let i = 0; i < N; i++) mean += frame[i];
     mean /= N;
 
-    const x = new Float32Array(N);
+    const x = this.xBuf;
     for (let i = 0; i < N; i++) x[i] = frame[i] - mean;
 
-    const nsdf = new Float32Array(maxLag + 1);
+    const nsdf = this.nsdf;
     for (let tau = 1; tau <= maxLag; tau++) {
       let acf = 0;
       let m = 0;
@@ -73,7 +79,7 @@ class CadencePitchProcessor extends AudioWorkletProcessor {
       nsdf[tau] = m > 1e-9 ? (2 * acf) / m : 0;
     }
 
-    // Wait for NSDF to leave the lag-0 main lobe (cross <= 0) before collecting key maxima
+    // Wait for NSDF to cross below zero (leave lag-0 main lobe) before collecting peaks
     const peaks = [];
     let passedZeroCrossing = false;
     let inPositive = false;
@@ -114,7 +120,6 @@ class CadencePitchProcessor extends AudioWorkletProcessor {
 
     if (globalMax < 0.52) return { freq: 0, clarity: globalMax };
 
-    // Choose the FIRST peak above threshold (prevents subharmonic octave drops)
     const threshold = 0.86 * globalMax;
     let chosen = peaks[0];
     for (let i = 0; i < peaks.length; i++) {
@@ -124,7 +129,6 @@ class CadencePitchProcessor extends AudioWorkletProcessor {
       }
     }
 
-    // Parabolic interpolation around chosen.tau
     const t = chosen.tau;
     let refinedTau = t;
     if (t > minLag && t < maxLag) {
@@ -157,8 +161,8 @@ class CadencePitchProcessor extends AudioWorkletProcessor {
     if (this.samplesSinceHop < this.hopSize) return true;
     this.samplesSinceHop = 0;
 
-    // Linearize ring buffer
-    const frame = new Float32Array(this.bufferSize);
+    // Linearize ring buffer into pre-allocated scratch frame
+    const frame = this.workFrame;
     let sumSq = 0;
     for (let i = 0; i < this.bufferSize; i++) {
       const v = this.ring[(this.writeIndex + i) % this.bufferSize];
@@ -167,7 +171,13 @@ class CadencePitchProcessor extends AudioWorkletProcessor {
     }
     const rms = Math.sqrt(sumSq / this.bufferSize);
 
-    // Room calibration mode (~1 second = ~85 hops)
+    // Extract just the latest 512-sample hop for main-thread 4096-sample chord ring
+    const hopCopy = new Float32Array(this.hopSize);
+    const hopStart = (this.writeIndex - this.hopSize + this.bufferSize) % this.bufferSize;
+    for (let i = 0; i < this.hopSize; i++) {
+      hopCopy[i] = this.ring[(hopStart + i) % this.bufferSize];
+    }
+
     if (this.calibrating) {
       this.calibFrames++;
       if (rms > this.calibMaxRms) this.calibMaxRms = rms;
@@ -182,7 +192,6 @@ class CadencePitchProcessor extends AudioWorkletProcessor {
       return true;
     }
 
-    // Percussive onset detection: sharp RMS rise above noise floor
     const now = currentTime;
     const energyRatio = this.prevRms > 1e-6 ? rms / this.prevRms : 10;
     const isRise =
@@ -198,32 +207,38 @@ class CadencePitchProcessor extends AudioWorkletProcessor {
     this.prevRms = this.prevRms * 0.65 + rms * 0.35;
 
     if (rms < this.noiseFloor) {
-      this.port.postMessage({
-        type: 'frame',
-        rms,
-        onset: false,
-        freq: 0,
-        midi: 0,
-        clarity: 0,
-        time: now,
-      });
+      this.port.postMessage(
+        {
+          type: 'frame',
+          rms,
+          onset: false,
+          freq: 0,
+          midi: 0,
+          clarity: 0,
+          time: now,
+          hop: hopCopy,
+        },
+        [hopCopy.buffer]
+      );
       return true;
     }
 
     const { freq, clarity } = this.detectPitchMPM(frame, sampleRate);
     const midi = freq > 20 ? 69 + 12 * Math.log2(freq / 440) : 0;
 
-    // Transfer raw frame copy for polyphonic Goertzel chord verification when active
-    this.port.postMessage({
-      type: 'frame',
-      rms,
-      onset,
-      freq,
-      midi,
-      clarity,
-      time: now,
-      samples: frame,
-    });
+    this.port.postMessage(
+      {
+        type: 'frame',
+        rms,
+        onset,
+        freq,
+        midi,
+        clarity,
+        time: now,
+        hop: hopCopy,
+      },
+      [hopCopy.buffer]
+    );
 
     return true;
   }

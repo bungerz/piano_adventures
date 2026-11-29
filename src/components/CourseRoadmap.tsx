@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { BookOpen, ChevronRight, Moon, Play, Sun, Volume2 } from 'lucide-react';
 import { PianoSynth } from '../audio/PianoSynth';
 import {
@@ -27,6 +27,15 @@ export const CourseRoadmap: React.FC<CourseRoadmapProps> = ({
   const [filter, setFilter] = useState<BookFilter>('all');
   const [openPrimerUnit, setOpenPrimerUnit] = useState<number | null>(null);
   const synthRef = useRef<PianoSynth | null>(null);
+  const previewTimersRef = useRef<number[]>([]);
+
+  useEffect(() => {
+    return () => {
+      for (const id of previewTimersRef.current) window.clearTimeout(id);
+      previewTimersRef.current = [];
+      synthRef.current?.dispose();
+    };
+  }, []);
 
   const continuePiece = useMemo(() => {
     if (progress.lastPieceId) {
@@ -42,11 +51,14 @@ export const CourseRoadmap: React.FC<CourseRoadmapProps> = ({
   );
 
   const playConceptSample = (keys: string[]) => {
+    for (const id of previewTimersRef.current) window.clearTimeout(id);
+    previewTimersRef.current = [];
     if (!synthRef.current) synthRef.current = new PianoSynth();
     keys.forEach((k, idx) => {
-      window.setTimeout(() => {
+      const id = window.setTimeout(() => {
         synthRef.current?.playNote(k, 0.55, 0.65);
       }, idx * 240);
+      previewTimersRef.current.push(id);
     });
   };
 

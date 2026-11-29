@@ -79,7 +79,6 @@ export const PracticeStage: React.FC<PracticeStageProps> = ({
   const [midiDevices, setMidiDevices] = useState<MidiDeviceInfo[]>([]);
   const [noiseFloor, setNoiseFloor] = useState<number>(0.01);
   const [calibrating, setCalibrating] = useState<boolean>(false);
-  const [inputLevel, setInputLevel] = useState<number>(0);
   const [micError, setMicError] = useState<string | null>(null);
 
   const synthRef = useRef<PianoSynth | null>(null);
@@ -88,24 +87,45 @@ export const PracticeStage: React.FC<PracticeStageProps> = ({
   const chromeTimerRef = useRef<number | null>(null);
   const stuckTimerRef = useRef<number | null>(null);
   const metronomeTimerRef = useRef<number | null>(null);
+  const transientTimersRef = useRef<number[]>([]);
+  const levelBarRef = useRef<HTMLDivElement | null>(null);
+  const audioSheetOpenRef = useRef<boolean>(false);
+  const hintVisibleRef = useRef<boolean>(false);
+  const lastDetectedMidiRef = useRef<number>(0);
+
+  audioSheetOpenRef.current = audioSheetOpen;
+  hintVisibleRef.current = hintVisible;
+
+  const clearTransientTimers = useCallback(() => {
+    for (const id of transientTimersRef.current) {
+      window.clearTimeout(id);
+    }
+    transientTimersRef.current = [];
+  }, []);
 
   const hasDuet = useMemo(() => piece.measures.some((m) => Boolean(m.duet)), [piece]);
 
   // Keep Z Fold8 Ultra screen softly awake while practicing
   useWakeLock(listening || demoPlaying);
 
-  // Initialize Synth & AudioInput lazily
+  // Initialize Synth & AudioInput lazily, dispose cleanly on unmount
   useEffect(() => {
     synthRef.current = new PianoSynth();
     audioInputRef.current = new AudioInputManager();
     return () => {
-      synthRef.current?.stop();
+      clearTransientTimers();
+      synthRef.current?.dispose();
       audioInputRef.current?.stop();
       if (chromeTimerRef.current) window.clearTimeout(chromeTimerRef.current);
       if (stuckTimerRef.current) window.clearTimeout(stuckTimerRef.current);
       if (metronomeTimerRef.current) window.clearInterval(metronomeTimerRef.current);
     };
-  }, []);
+  }, [clearTransientTimers]);
+
+  // Reset tempo cleanly if piece changes
+  useEffect(() => {
+    setBpm(piece.defaultBpm);
+  }, [piece.id, piece.defaultBpm]);
 
   // Rebuild ScoreFollower whenever piece, handFocus, or loopRange changes
   const rebuildFollower = useCallback(() => {
@@ -204,26 +224,35 @@ export const PracticeStage: React.FC<PracticeStageProps> = ({
   }, []);
 
   const stopListening = useCallback(() => {
+    clearTransientTimers();
     audioInputRef.current?.stop();
     if (metronomeTimerRef.current) {
       window.clearInterval(metronomeTimerRef.current);
       metronomeTimerRef.current = null;
     }
+    if (levelBarRef.current) {
+      levelBarRef.current.style.width = '0%';
+    }
     setListening(false);
     setChromeHidden(false);
     setBreathState('idle');
     setCountInBeat(0);
-    setInputLevel(0);
-  }, []);
+  }, [clearTransientTimers]);
 
-  // Subscribe to live mic / Casio CT-S1 MIDI frames
+  // Subscribe to live mic / Casio CT-S1 MIDI frames (zero React re-renders per idle hop!)
   useEffect(() => {
     const mgr = audioInputRef.current;
     if (!mgr) return;
 
     return mgr.onFrame((frame) => {
-      setInputLevel(Math.min(1, frame.rms * 6.5));
-      if (frame.midi > 0) setDetectedMidi(frame.midi);
+      if (audioSheetOpenRef.current && levelBarRef.current) {
+        const pct = Math.round(Math.min(1, frame.rms * 6.5) * 100);
+        levelBarRef.current.style.width = `${pct}%`;
+      }
+      if (hintVisibleRef.current && frame.midi > 0 && frame.midi !== lastDetectedMidiRef.current) {
+        lastDetectedMidiRef.current = frame.midi;
+        setDetectedMidi(frame.midi);
+      }
 
       const follower = followerRef.current;
       if (!follower || !listening || countInBeat > 0) return;
@@ -244,7 +273,6 @@ export const PracticeStage: React.FC<PracticeStageProps> = ({
       });
 
       if (res.advanced && res.verdict) {
-        // Hide keyboard hint the instant the user nails the note!
         setHintVisible(false);
         setCompletedSlices((prev) => {
           const next = new Set(prev);
@@ -257,9 +285,10 @@ export const PracticeStage: React.FC<PracticeStageProps> = ({
         } else {
           setBreathState('rhythm-warn');
         }
-        window.setTimeout(() => {
+        const breathId = window.setTimeout(() => {
           setBreathState((curr) => (curr === 'idle' ? 'idle' : 'listening'));
         }, 280);
+        transientTimersRef.current.push(breathId);
 
         if (res.completed) {
           const runSummary = follower.getSummary();
@@ -269,7 +298,6 @@ export const PracticeStage: React.FC<PracticeStageProps> = ({
               : runSummary.pitchAccuracyPct;
           onRunComplete(piece.id, bpm, scorePct, piece.defaultBpm);
 
-          // If looping an A-B phrase, seamlessly restart + apply Auto-Ramp
           if (loopRange) {
             const cleanPasses = follower.getState().cleanLoopPasses;
             if (autoRamp && cleanPasses > 0 && cleanPasses % 2 === 0 && bpm < piece.defaultBpm) {
@@ -297,6 +325,7 @@ export const PracticeStage: React.FC<PracticeStageProps> = ({
 
   const startListening = async () => {
     stopDemo();
+    clearTransientTimers();
     setMicError(null);
     setSummary(null);
 
@@ -327,26 +356,27 @@ export const PracticeStage: React.FC<PracticeStageProps> = ({
     setListening(true);
     setBreathState('listening');
 
-    // Give a clean 1-bar woodblock count-in in Rhythm Coach mode
     if (mode === 'rhythm') {
       const beats = piece.timeSignature[0];
       const msPerBeat = 60000 / Math.max(30, bpm);
       for (let b = 0; b < beats; b++) {
-        window.setTimeout(() => {
+        const id = window.setTimeout(() => {
           setCountInBeat(b + 1);
           synthRef.current?.playMetronomeClick(b === 0);
         }, b * msPerBeat);
+        transientTimersRef.current.push(id);
       }
-      window.setTimeout(() => {
+      const doneId = window.setTimeout(() => {
         setCountInBeat(0);
         followerRef.current?.startRhythmClock(performance.now());
       }, beats * msPerBeat);
+      transientTimersRef.current.push(doneId);
     }
   };
 
   const toggleDemoPlayback = (trackOverride?: PlaybackTrack) => {
-    const targetTrack = trackOverride ?? demoTrack;
-    if (trackOverride) setDemoTrack(trackOverride);
+    const targetTrack: PlaybackTrack = trackOverride ?? handFocus;
+    setDemoTrack(targetTrack);
 
     if (demoPlaying && !trackOverride) {
       stopDemo();
@@ -546,6 +576,7 @@ export const PracticeStage: React.FC<PracticeStageProps> = ({
           completedSlices={completedSlices}
           handFocus={handFocus}
           loopRange={loopRange}
+          loopAnchor={loopAnchor}
           theme={theme}
           onMeasureClick={handleMeasureClick}
           onNoteClick={handlePlayReference}
@@ -825,8 +856,9 @@ export const PracticeStage: React.FC<PracticeStageProps> = ({
 
             <div className="level-meter-track" aria-label="Live input level">
               <div
+                ref={levelBarRef}
                 className="level-meter-fill"
-                style={{ width: `${Math.round(inputLevel * 100)}%` }}
+                style={{ width: '0%' }}
               />
             </div>
 

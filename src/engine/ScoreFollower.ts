@@ -135,8 +135,8 @@ export interface ScoreFollowerState {
   currentIndex: number;
   evaluations: SliceEvaluation[];
   completed: boolean;
-  /** Used in Wait mode to allow slightly arpeggiated 2-hand chords (~120ms) */
-  partialMatchedMidis: Set<number>;
+  /** Used in Wait mode to allow slightly arpeggiated 2-hand chords (~180ms window) */
+  partialMatchedMidis: Map<number, number>;
   lastMatchTimeMs: number;
   /** Rhythm Coach reference clock */
   rhythmStartMs: number | null;
@@ -148,6 +148,7 @@ export class ScoreFollower {
   private state: ScoreFollowerState;
   private mode: PracticeMode;
   private sameNoteCooldownMs = 150;
+  private chordRollWindowMs = 180;
 
   constructor(
     piece: Piece,
@@ -165,7 +166,7 @@ export class ScoreFollower {
       currentIndex: 0,
       evaluations: [],
       completed: slices.length === 0,
-      partialMatchedMidis: new Set(),
+      partialMatchedMidis: new Map(),
       lastMatchTimeMs: -1000,
       rhythmStartMs: null,
       bpm: options.bpm ?? piece.defaultBpm,
@@ -238,10 +239,16 @@ export class ScoreFollower {
       }
     }
 
-    // Track partial matches across a 140ms human chord-roll window
+    // Prune stale partial chord notes older than the 180ms human chord-roll window
+    for (const [m, ts] of this.state.partialMatchedMidis.entries()) {
+      if (input.timeMs - ts > this.chordRollWindowMs) {
+        this.state.partialMatchedMidis.delete(m);
+      }
+    }
+
     for (const m of input.activeMidis) {
       if (slice.expectedMidis.includes(m)) {
-        this.state.partialMatchedMidis.add(m);
+        this.state.partialMatchedMidis.set(m, input.timeMs);
       }
     }
 
