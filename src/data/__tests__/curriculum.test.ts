@@ -62,4 +62,16 @@ describe('Complete Unified Curriculum Integrity (Units 1–16)', () => {
       }
     }
   });
+
+  it('rejects broken or pitch-mismatched tie chains via validatePiece', () => {
+    const sample = ALL_PIECES.find((p) => p.id === 'l1-u13-jazzy-joe')!;
+    expect(validatePiece(sample)).toEqual([]);
+
+    // Inject a pitch-mismatched tie like the old Jazzy Joe m. 7 bug
+    const broken = structuredClone(sample);
+    broken.measures[6].lh[0].tieStart = true;
+    const issues = validatePiece(broken);
+    expect(issues.length).toBeGreaterThan(0);
+    expect(issues[0].measure).toBe(7);
+  });
 });

@@ -432,8 +432,8 @@ export const UNIT_11_PIECES: Piece[] = [
       // mm. 13-16 (Fine)
       bar(13, [n(['C4', 'G4'], 'h.', { f: [1, 5], art: 'accent', dyn: 'f', lyric: 'glo-', slurStart: true }), n('E4', 'q', { lyric: 'ry' })], [n('A3', 'w', { f: 3, art: 'accent' })]),
       bar(14, [n('D4', 'h', { lyric: 'hal-' }), n('E4', 'h', { lyric: 'le-' })], [n(['B3', 'C4'], 'w')]),
-      bar(15, [n('C4', 'h', { f: 1, lyric: 'lu-' }), n('C4', 'h', { lyric: 'jah!', tieStart: true })], [r('h'), n('B3', 'h', { f: 2, tieStart: true })]),
-      bar(16, [n('C4', 'w', { tieEnd: true, slurEnd: true })], [n(['G3', 'C4'], 'w', { tieEnd: true })]),
+      bar(15, [n('C4', 'h', { f: 1, lyric: 'lu-' }), n('C4', 'h', { lyric: 'jah!', tieStart: true })], [r('h'), n('B3', 'h', { f: 2 })]),
+      bar(16, [n('C4', 'w', { tieEnd: true, slurEnd: true })], [n(['G3', 'C4'], 'w')]),
       // mm. 17-24 (Verse)
       bar(17, [n('E4', 'w', { lyric: 'Some-', dyn: 'mp' })], restBar(4)),
       bar(18, [n('G4', 'h', { f: 5, lyric: 'times' }), n('G4', 'h', { lyric: "I'm" })], [n('C4', 'h', { f: 1 }), n('C4', 'h')]),

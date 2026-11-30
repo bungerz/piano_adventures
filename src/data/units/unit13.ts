@@ -234,7 +234,7 @@ export const UNIT_13_PIECES: Piece[] = [
     ],
   },
 
-  // 5. Level 1 Extra: Jazzy Joe (l1_idx_6.png p. 45)
+  // 5. Level 1 Extra: Jazzy Joe (Faber Level 1 p. 45 / 2nd ed. p. 53)
   {
     id: 'l1-u13-jazzy-joe',
     unitId: 13,
@@ -242,36 +242,167 @@ export const UNIT_13_PIECES: Piece[] = [
     sourcePage: 45,
     kind: 'repertoire',
     title: 'Jazzy Joe',
-    subtitle: 'Level 1 Extra Repertoire · I & V7 Chords + Swing Syncopations',
+    subtitle: 'Level 1 Extra Repertoire · I & V7 Chords & Syncopated Ties',
     tempoLabel: 'Lively',
     defaultBpm: 112,
     timeSignature: [4, 4],
     keySignature: 'C',
     handPosition: {
-      label: 'C Position · L.H. 5–3–1 on C3–E3–G3 (F3–G3 for V7) · R.H. 1–5 on C4–G4',
+      label: 'C Position (R.H. shifts to Treble C5 at m. 13) · L.H. 5–3–1 on C3–E3–G3 (2–1 on F3–G3)',
       lhAnchor: { finger: 5, key: 'C3' },
       rhAnchor: { finger: 1, key: 'C4' },
     },
     practiceTip:
-      'Feel the tied syncopation on beat 4 ("Jaz–zy Joe") and slide smoothly between L.H. I (C–E–G) and V7 (F–G) chords!',
+      'Feel the tied syncopation on beat 4 ("Jaz–zy Joe"), repeat mm. 1–8 for verse 2, hold the damper pedal through mm. 9–14 as your R.H. leaps up to Treble C5, and lift pedal cleanly on m. 15!',
     measures: [
-      bar(1, [n('E4', 'q', { f: 3, lyric: 'There', dyn: 'mf' }), n('E4', 'q', { lyric: 'goes' }), n('E4', 'q', { lyric: 'that' }), n('F4', 'q', { lyric: 'Jaz-', tieStart: true })], [n(['C3', 'E3', 'G3'], 'w', { f: [5, 3, 1], tieStart: true })]),
-      bar(2, [n('F4', 'q', { tieEnd: true }), n('E4', 'q', { lyric: 'zy' }), n('C4', 'h', { lyric: 'Joe' })], [n(['C3', 'E3', 'G3'], 'h', { tieEnd: true }), r('h')]),
-      bar(3, [n('E4', 'q', { lyric: 'in' }), n('E4', 'q', { lyric: 'his' }), n('E4', 'q', { lyric: 'new' }), n('F4', 'q', { lyric: 'fan-', tieStart: true })], [n(['C3', 'E3', 'G3'], 'w', { tieStart: true })]),
-      bar(4, [n('F4', 'q', { tieEnd: true }), n('E4', 'q', { lyric: 'cy' }), n('C4', 'h', { lyric: 'clothes.' })], [n(['C3', 'E3', 'G3'], 'h', { tieEnd: true }), r('h')]),
-      bar(5, [n('D4', 'q', { lyric: "Ev-" }), n('D4', 'q', { lyric: "'ry-" }), n('D4', 'q', { lyric: 'one' }), n('F4', 'q', { lyric: 'seems', tieStart: true })], [n(['F3', 'G3'], 'w', { f: [2, 1], tieStart: true })]),
-      bar(6, [n('F4', 'q', { tieEnd: true }), n('E4', 'q', { lyric: 'to' }), n('D4', 'h', { lyric: 'know' })], [n(['F3', 'G3'], 'h', { tieEnd: true }), r('h')]),
-      bar(7, [n('F4', 'q', { lyric: 'that' }), n('F4', 'q', { lyric: 'Jaz-' }), n('E4', 'q', { lyric: 'zy' }), n('D4', 'q', { lyric: 'Joe.', tieStart: true })], [n(['F3', 'G3'], 'h.', { tieStart: true }), n(['C3', 'E3', 'G3'], 'q', { tieStart: true })]),
-      bar(8, [n('D4', 'w', { tieEnd: true })], [n(['C3', 'E3', 'G3'], 'w', { tieEnd: true })], { repeatEnd: true }),
-      // Measures 9-16 (Special pedal bridge & finale)
-      bar(9, [n('C4', 'q', { dyn: 'f', slurStart: true }), n('E4', 'q'), n('G4', 'q'), n('C4', 'q', { tieStart: true })], restBar(4), { pedal: 'down' }),
-      bar(10, [n('C4', 'q', { tieEnd: true }), n('E4', 'q'), n('G4', 'h', { slurEnd: true })], restBar(4)),
-      bar(11, restBar(4), [n('C3', 'q', { slurStart: true }), n('E3', 'q'), n('G3', 'q'), n('C3', 'q', { tieStart: true })]),
-      bar(12, restBar(4), [n('C3', 'q', { tieEnd: true }), n('E3', 'q'), n('G3', 'h', { slurEnd: true })]),
-      bar(13, [n('C5', 'q', { f: 1, slurStart: true }), n('E5', 'q'), n('G5', 'q'), n('C5', 'q', { tieStart: true })], restBar(4)),
-      bar(14, [n('C5', 'q', { tieEnd: true }), n('E5', 'q'), n('G5', 'h', { slurEnd: true })], restBar(4)),
-      bar(15, [n('F5', 'q', { f: 2, slurStart: true }), n('G5', 'q'), n('F5', 'q'), n('E5', 'q', { tieStart: true })], [n(['F3', 'G3'], 'h.'), n(['C3', 'E3', 'G3'], 'q', { tieStart: true })], { pedal: 'lift' }),
-      bar(16, [n('E5', 'h', { tieEnd: true, slurEnd: true }), r('h')], [n(['C3', 'E3', 'G3'], 'h', { tieEnd: true }), n(['C3', 'E3', 'G3'], 'q', { art: 'staccato' }), r('q')]),
+      // System 1 (Bars 1-4)
+      bar(
+        1,
+        [
+          n('C4', 'q', { f: 1, lyric: 'There', lyric2: 'He', dyn: 'mf' }),
+          n('C4', 'q', { lyric: 'goes', lyric2: 'can' }),
+          n('C4', 'q', { lyric: 'that', lyric2: 'play' }),
+          n('E4', 'q', { lyric: 'Jaz-', lyric2: 'an-', tieStart: true }),
+        ],
+        [n(['C3', 'E3', 'G3'], 'w', { f: [5, 3, 1], tieStart: true })]
+      ),
+      bar(
+        2,
+        [
+          n('E4', 'q', { tieEnd: true }),
+          n('D4', 'q', { lyric: 'zy', lyric2: 'y-' }),
+          n('C4', 'h', { lyric: 'Joe', lyric2: 'thing,' }),
+        ],
+        [n(['C3', 'E3', 'G3'], 'h', { tieEnd: true }), r('h')]
+      ),
+      bar(
+        3,
+        [
+          n('C4', 'q', { lyric: 'in', lyric2: 'rock' }),
+          n('C4', 'q', { lyric: 'his', lyric2: "'n'" }),
+          n('C4', 'q', { lyric: 'new', lyric2: 'roll,' }),
+          n('E4', 'q', { lyric: 'fan-', lyric2: 'pop,', tieStart: true }),
+        ],
+        [n(['C3', 'E3', 'G3'], 'w', { tieStart: true })]
+      ),
+      bar(
+        4,
+        [
+          n('E4', 'q', { tieEnd: true }),
+          n('D4', 'q', { lyric: 'cy', lyric2: 'or' }),
+          n('C4', 'h', { lyric: 'clothes.', lyric2: 'swing.' }),
+        ],
+        [n(['C3', 'E3', 'G3'], 'h', { tieEnd: true }), r('h')]
+      ),
+      // System 2 (Bars 5-8, repeat to Bar 1)
+      bar(
+        5,
+        [
+          n('D4', 'q', { lyric: 'Ev-', lyric2: 'Ev-' }),
+          n('D4', 'q', { lyric: "'ry-", lyric2: "'ry-" }),
+          n('D4', 'q', { lyric: 'one', lyric2: 'one' }),
+          n('F4', 'q', { lyric: 'seems', lyric2: 'loves', tieStart: true }),
+        ],
+        [n(['F3', 'G3'], 'w', { f: [2, 1], tieStart: true })]
+      ),
+      bar(
+        6,
+        [
+          n('F4', 'q', { tieEnd: true }),
+          n('E4', 'q', { lyric: 'to', lyric2: 'to' }),
+          n('D4', 'h', { lyric: 'know', lyric2: 'sing' }),
+        ],
+        [n(['F3', 'G3'], 'h', { tieEnd: true }), r('h')]
+      ),
+      bar(
+        7,
+        [
+          n('D4', 'q', { lyric: 'that', lyric2: 'with' }),
+          n('E4', 'q', { lyric: 'Jaz-', lyric2: 'Jaz-' }),
+          n('D4', 'q', { lyric: 'zy', lyric2: 'zy' }),
+          n('C4', 'q', { lyric: 'Joe.', lyric2: 'Joe.', tieStart: true }),
+        ],
+        [n(['F3', 'G3'], 'h.'), n(['C3', 'E3', 'G3'], 'q', { tieStart: true })]
+      ),
+      bar(
+        8,
+        [n('C4', 'w', { tieEnd: true })],
+        [n(['C3', 'E3', 'G3'], 'w', { tieEnd: true })],
+        { repeatEnd: true }
+      ),
+      // System 3 (Bars 9-12, Pedal down)
+      bar(
+        9,
+        [
+          n('C4', 'q', { dyn: 'f', slurStart: true }),
+          n('E4', 'q'),
+          n('G4', 'q'),
+          n('C4', 'q', { tieStart: true }),
+        ],
+        restBar(4),
+        { pedal: 'down' }
+      ),
+      bar(
+        10,
+        [n('C4', 'q', { tieEnd: true }), n('E4', 'q'), n('G4', 'h', { slurEnd: true })],
+        restBar(4),
+        { pedal: 'hold' }
+      ),
+      bar(
+        11,
+        restBar(4),
+        [
+          n('C3', 'q', { slurStart: true }),
+          n('E3', 'q'),
+          n('G3', 'q'),
+          n('C3', 'q', { tieStart: true }),
+        ],
+        { pedal: 'hold', cue: '(move R.H. quickly)' }
+      ),
+      bar(
+        12,
+        restBar(4),
+        [n('C3', 'q', { tieEnd: true }), n('E3', 'q'), n('G3', 'h', { slurEnd: true })],
+        { pedal: 'hold' }
+      ),
+      // System 4 (Bars 13-16, R.H. moves up to Treble C5, lift pedal at m. 15)
+      bar(
+        13,
+        [
+          n('C5', 'q', { f: 1, shift: true, slurStart: true }),
+          n('E5', 'q'),
+          n('G5', 'q'),
+          n('C5', 'q', { tieStart: true }),
+        ],
+        restBar(4),
+        { pedal: 'hold' }
+      ),
+      bar(
+        14,
+        [n('C5', 'q', { tieEnd: true }), n('E5', 'q'), n('G5', 'h', { slurEnd: true })],
+        restBar(4),
+        { pedal: 'hold' }
+      ),
+      bar(
+        15,
+        [
+          n('D5', 'q', { f: 2, slurStart: true }),
+          n('E5', 'q'),
+          n('D5', 'q'),
+          n('C5', 'q', { tieStart: true }),
+        ],
+        [n(['F3', 'G3'], 'h.'), n(['C3', 'E3', 'G3'], 'q', { tieStart: true })],
+        { pedal: 'lift' }
+      ),
+      bar(
+        16,
+        [n('C5', 'h', { tieEnd: true, slurEnd: true }), r('h')],
+        [
+          n(['C3', 'E3', 'G3'], 'h', { tieEnd: true }),
+          n(['C3', 'E3', 'G3'], 'q', { art: 'staccato' }),
+          r('q'),
+        ]
+      ),
     ],
   },
 ];

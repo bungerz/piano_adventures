@@ -133,4 +133,33 @@ describe('ScoreFollower & Rhythm Coach', () => {
     expect(summary.weakMeasure).toBe(2);
     expect(summary.tendency).toBe('rushing');
   });
+
+  it('expands repeats, 1st/2nd endings, and D.C. al Fine accurately while respecting A-B loops', () => {
+    const jazzy = getPieceById('l1-u13-jazzy-joe')!;
+    expect(jazzy).toBeDefined();
+
+    // With repeats ON (default), Jazzy Joe plays mm. 1-8 twice then mm. 9-16
+    const withRepeats = buildBeatSlices(jazzy, 'both', null, true);
+    const withoutRepeats = buildBeatSlices(jazzy, 'both', null, false);
+    expect(withRepeats.length).toBeGreaterThan(withoutRepeats.length);
+
+    // First bar beat 1 is C3-E3-G3 + C4 (MIDI 48, 52, 55, 60)
+    expect(withRepeats[0].measureNumber).toBe(1);
+    expect(withRepeats[0].pass).toBe(1);
+    expect(withRepeats[0].expectedMidis).toEqual([48, 52, 55, 60]);
+
+    // Pass 2 starts again at measure 1 before proceeding to measure 9
+    const pass2First = withRepeats.find((s) => s.pass === 2);
+    expect(pass2First?.measureNumber).toBe(1);
+    expect(pass2First?.expectedMidis).toEqual([48, 52, 55, 60]);
+
+    // Bar 15 RH starts on D5 (MIDI 74) with LH V7 [F3, G3] (MIDI 53, 55) and resolves to C5 (72)
+    const m15Slices = withRepeats.filter((s) => s.measureNumber === 15);
+    expect(m15Slices[0].expectedMidis).toEqual([53, 55, 74]);
+    expect(m15Slices[m15Slices.length - 1].expectedMidis).toEqual([48, 52, 55, 72]);
+
+    // A-B loop over mm. 5-8 does NOT expand repeats outside loop bounds
+    const looped = buildBeatSlices(jazzy, 'both', [5, 8], true);
+    expect(looped.every((s) => s.measureNumber >= 5 && s.measureNumber <= 8 && s.pass === 1)).toBe(true);
+  });
 });

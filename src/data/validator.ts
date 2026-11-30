@@ -101,5 +101,59 @@ export function validatePiece(piece: Piece): ValidationIssue[] {
     }
   }
 
+  // Validate tie continuity & pitch matching across measures for each hand
+  const checkTies = (hand: 'rh' | 'lh', label: string) => {
+    const flat: Array<{ measureNumber: number; ev: NoteEvent }> = [];
+    for (const m of piece.measures) {
+      for (const ev of m[hand]) {
+        flat.push({ measureNumber: m.number, ev });
+      }
+    }
+    for (let i = 0; i < flat.length; i++) {
+      const { measureNumber, ev } = flat[i];
+      if (ev.tieStart) {
+        if (ev.keys.length === 0) {
+          issues.push({
+            pieceId: piece.id,
+            measure: measureNumber,
+            message: `${label} tieStart on a rest`,
+          });
+          continue;
+        }
+        const next = flat[i + 1];
+        if (!next || !next.ev.tieEnd || next.ev.keys.length === 0) {
+          issues.push({
+            pieceId: piece.id,
+            measure: measureNumber,
+            message: `${label} tieStart has no immediately following tied note`,
+          });
+          continue;
+        }
+        const currMidis = new Set(ev.keys.map((k) => pitchToMidi(k)));
+        const shared = next.ev.keys.some((k) => currMidis.has(pitchToMidi(k)));
+        if (!shared) {
+          issues.push({
+            pieceId: piece.id,
+            measure: measureNumber,
+            message: `${label} tieStart [${ev.keys.join(',')}] does not match next tied note [${next.ev.keys.join(',')}]`,
+          });
+        }
+      }
+      if (ev.tieEnd) {
+        const prev = flat[i - 1];
+        if (!prev || !prev.ev.tieStart || prev.ev.keys.length === 0) {
+          issues.push({
+            pieceId: piece.id,
+            measure: measureNumber,
+            message: `${label} tieEnd has no preceding tieStart`,
+          });
+        }
+      }
+    }
+  };
+
+  checkTies('rh', 'RH');
+  checkTies('lh', 'LH');
+
   return issues;
 }

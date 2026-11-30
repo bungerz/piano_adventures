@@ -1,4 +1,5 @@
 import { DURATION_BEATS, pitchToMidi, type Hand, type Piece } from '../data/schema';
+import { expandMeasures } from './playbackOrder';
 
 export type PracticeMode = 'wait' | 'rhythm' | 'free';
 export type HandFocus = 'both' | 'rh' | 'lh';
@@ -6,6 +7,10 @@ export type HandFocus = 'both' | 'rh' | 'lh';
 export interface BeatSlice {
   index: number;
   measureNumber: number;
+  /** 1 on initial pass, 2 on repeated section or D.C. return */
+  pass: 1 | 2;
+  /** 0-based index inside the expanded measure sequence */
+  sequenceIndex: number;
   beatInMeasure: number; // quarter-note offset from start of measure
   globalBeat: number; // cumulative quarter-note offset
   durationBeats: number; // beats until next slice
@@ -41,21 +46,20 @@ export interface RunSummary {
 
 /**
  * Flattens a Piece (or A-B loop subset) into chronological BeatSlices representing
- * every playable attack point across RH and/or LH.
+ * every playable attack point across RH and/or LH, optionally expanding repeats.
  */
 export function buildBeatSlices(
   piece: Piece,
   handFocus: HandFocus = 'both',
-  loopRange?: [number, number] | null
+  loopRange?: [number, number] | null,
+  honorRepeats = true
 ): BeatSlice[] {
-  const startM = loopRange ? loopRange[0] : 1;
-  const endM = loopRange ? loopRange[1] : piece.measures.length;
-  const measures = piece.measures.filter((m) => m.number >= startM && m.number <= endM);
+  const expanded = expandMeasures(piece.measures, { loopRange, honorRepeats });
 
   const slices: BeatSlice[] = [];
   let cumulativeBeat = 0;
 
-  for (const m of measures) {
+  for (const { measure: m, pass, sequenceIndex } of expanded) {
     // Collect all onset beat positions in this measure
     const rhOnsets = new Map<number, { idx: number; keys: string[]; fingerings: number[]; tieEnd: boolean }>();
     const lhOnsets = new Map<number, { idx: number; keys: string[]; fingerings: number[]; tieEnd: boolean }>();
@@ -110,6 +114,8 @@ export function buildBeatSlices(
       slices.push({
         index: slices.length,
         measureNumber: m.number,
+        pass,
+        sequenceIndex,
         beatInMeasure: bp,
         globalBeat: cumulativeBeat + bp,
         durationBeats: Math.max(0.25, nextBp - bp),
@@ -156,11 +162,17 @@ export class ScoreFollower {
       mode: PracticeMode;
       handFocus?: HandFocus;
       loopRange?: [number, number] | null;
+      honorRepeats?: boolean;
       bpm?: number;
     }
   ) {
     this.mode = options.mode;
-    const slices = buildBeatSlices(piece, options.handFocus ?? 'both', options.loopRange);
+    const slices = buildBeatSlices(
+      piece,
+      options.handFocus ?? 'both',
+      options.loopRange,
+      options.honorRepeats ?? true
+    );
     this.state = {
       slices,
       currentIndex: 0,

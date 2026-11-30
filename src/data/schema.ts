@@ -9,12 +9,18 @@ export interface NoteEvent {
   duration: Duration;
   /** Finger numbers matching keys order, e.g. [1, 3, 5] */
   fingerings?: number[];
+  /** Circled finger indicator signaling a hand-position shift (Faber convention) */
+  shiftFinger?: boolean;
   articulation?: Articulation;
+  /** Multiple simultaneous articulations (e.g. accent + staccato) */
+  articulations?: Articulation[];
   tieStart?: boolean;
   tieEnd?: boolean;
   slurStart?: boolean;
   slurEnd?: boolean;
   lyric?: string;
+  /** Optional 2nd-verse lyric displayed beneath lyric on repeated sections */
+  lyric2?: string;
   dynamic?: DynamicMark;
 }
 
@@ -29,11 +35,19 @@ export interface Measure {
   };
   repeatStart?: boolean;
   repeatEnd?: boolean;
+  /** Optional 1st or 2nd ending bracket */
+  ending?: 1 | 2;
+  /** D.C. al Fine jump marker on the last bar of a section */
+  dcAlFine?: boolean;
+  /** Fine stopping marker for D.C. al Fine pieces */
+  fine?: boolean;
+  /** Short performance instruction displayed above the measure (e.g. "(move R.H. quickly)", "rit.", "8va") */
+  cue?: string;
   /** If true, measure is an anacrusis / pickup (allowed to have fewer beats than timeSignature) */
   pickup?: boolean;
   /** Optional ending measure complementary to pickup */
   incompleteEnd?: boolean;
-  pedal?: 'down' | 'lift' | 'hold';
+  pedal?: 'down' | 'lift' | 'lift-end' | 'hold';
 }
 
 export interface HandAnchor {

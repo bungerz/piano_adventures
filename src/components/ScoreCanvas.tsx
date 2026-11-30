@@ -66,6 +66,14 @@ const KEY_SIG_ACCIDENTALS: Record<string, Record<string, '#' | 'b'>> = {
   Eb: { B: 'b', E: 'b', A: 'b' },
 };
 
+const CIRCLED_FINGERS: Record<number, string> = {
+  1: '①',
+  2: '②',
+  3: '③',
+  4: '④',
+  5: '⑤',
+};
+
 function createVexNotes(
   events: NoteEvent[],
   clef: 'treble' | 'bass',
@@ -120,21 +128,34 @@ function createVexNotes(
       });
 
       if (ev.fingerings && ev.fingerings.length > 0) {
-        const fingerText = ev.fingerings.join(' ');
+        const fingerText = ev.shiftFinger
+          ? ev.fingerings.map((f) => CIRCLED_FINGERS[f] ?? String(f)).join(' ')
+          : ev.fingerings.join(' ');
         const ann = new Annotation(fingerText)
-          .setFont('Plus Jakarta Sans', 11, '600')
+          .setFont('Plus Jakarta Sans', ev.shiftFinger ? 13 : 11, '600')
           .setVerticalJustification(
             clef === 'treble' ? Annotation.VerticalJustify.TOP : Annotation.VerticalJustify.BOTTOM
           );
         note.addModifier(ann, 0);
       }
 
-      if (ev.articulation === 'staccato') {
-        note.addModifier(new Articulation('a.').setPosition(clef === 'treble' ? 3 : 4), 0);
-      } else if (ev.articulation === 'accent') {
-        note.addModifier(new Articulation('a>').setPosition(clef === 'treble' ? 3 : 4), 0);
-      } else if (ev.articulation === 'tenuto') {
-        note.addModifier(new Articulation('a-').setPosition(clef === 'treble' ? 3 : 4), 0);
+      const arts = [
+        ...(ev.articulation ? [ev.articulation] : []),
+        ...(ev.articulations ?? []),
+      ];
+      for (const art of arts) {
+        if (art === 'staccato') {
+          note.addModifier(new Articulation('a.').setPosition(clef === 'treble' ? 3 : 4), 0);
+        } else if (art === 'accent') {
+          note.addModifier(new Articulation('a>').setPosition(clef === 'treble' ? 3 : 4), 0);
+        } else if (art === 'tenuto') {
+          note.addModifier(new Articulation('a-').setPosition(clef === 'treble' ? 3 : 4), 0);
+        } else if (art === 'fermata') {
+          note.addModifier(
+            new Articulation(clef === 'treble' ? 'a@a' : 'a@u').setPosition(clef === 'treble' ? 3 : 4),
+            0
+          );
+        }
       }
 
       if (ev.dynamic) {
@@ -153,6 +174,15 @@ function createVexNotes(
             clef === 'treble' ? Annotation.VerticalJustify.BOTTOM : Annotation.VerticalJustify.TOP
           );
         note.addModifier(lyricAnn, 0);
+      }
+
+      if (ev.lyric2) {
+        const lyric2Ann = new Annotation(ev.lyric2)
+          .setFont('Cormorant Garamond', 11.5, 'italic')
+          .setVerticalJustification(
+            clef === 'treble' ? Annotation.VerticalJustify.BOTTOM : Annotation.VerticalJustify.TOP
+          );
+        note.addModifier(lyric2Ann, 0);
       }
     }
 
@@ -275,7 +305,9 @@ const VexSystemBlock: React.FC<SystemBlockProps> = React.memo(
     onMeasureClick,
   }) => {
     const hostRef = useRef<HTMLDivElement | null>(null);
-    const systemHeight = 268;
+    const hasLyrics2 = measures.some((m) => m.rh.some((e) => Boolean(e.lyric2)));
+    const hasPedal = measures.some((m) => Boolean(m.pedal));
+    const systemHeight = hasLyrics2 ? 304 : hasPedal ? 284 : 268;
 
     useEffect(() => {
       const host = hostRef.current;
@@ -302,8 +334,8 @@ const VexSystemBlock: React.FC<SystemBlockProps> = React.memo(
       const firstBarExtra = isFirstSystem ? 54 : 34;
       const baseBarW = (usableW - firstBarExtra) / measures.length;
 
-      const trebleY = 34;
-      const bassY = 136;
+      const trebleY = 38;
+      const bassY = hasLyrics2 ? 168 : 138;
 
       const svgEl = host.querySelector('svg');
       const measureRects: Array<{ num: number; x: number; w: number }> = [];
@@ -374,6 +406,89 @@ const VexSystemBlock: React.FC<SystemBlockProps> = React.memo(
           ctx.setFont('JetBrains Mono', 10, 'normal');
           ctx.setFillStyle(dimColor);
           ctx.fillText(String(m.number), xCursor + 2, trebleY + 10);
+          ctx.restore();
+        }
+
+        // Measure-level performance cues, 1st/2nd ending brackets, Fine / D.C. al Fine
+        if (m.cue) {
+          ctx.save();
+          ctx.setFont('Cormorant Garamond', 12, 'italic');
+          ctx.setFillStyle(inkColor);
+          ctx.fillText(m.cue, xCursor + (idx === 0 ? 44 : 10), trebleY + 10);
+          ctx.restore();
+        }
+
+        if (m.ending) {
+          ctx.save();
+          ctx.setStrokeStyle(inkColor);
+          ctx.setFillStyle(inkColor);
+          ctx.setLineWidth(1.1);
+          const bx1 = xCursor + (idx === 0 ? 38 : 4);
+          const bx2 = xCursor + mWidth - 4;
+          const by = trebleY - 8;
+          ctx.beginPath();
+          ctx.moveTo(bx1, by + 10);
+          ctx.lineTo(bx1, by);
+          ctx.lineTo(bx2, by);
+          if (m.ending === 1) {
+            ctx.lineTo(bx2, by + 10);
+          }
+          ctx.stroke();
+          ctx.setFont('Plus Jakarta Sans', 10, '600');
+          ctx.fillText(`${m.ending}.`, bx1 + 5, by + 11);
+          ctx.restore();
+        }
+
+        if (m.fine || m.dcAlFine) {
+          ctx.save();
+          ctx.setFont('Cormorant Garamond', 12.5, 'italic bold');
+          ctx.setFillStyle(inkColor);
+          const label = m.fine ? 'Fine' : 'D.C. al Fine';
+          ctx.fillText(label, xCursor + mWidth - (m.fine ? 30 : 64), trebleY - 2);
+          ctx.restore();
+        }
+
+        // Damper pedal markings beneath bass staff
+        if (m.pedal) {
+          const pedY = bassY + 108;
+          const startX = xCursor + (idx === 0 ? 44 : 10);
+          const endX = xCursor + mWidth;
+          ctx.save();
+          ctx.setStrokeStyle(inkColor);
+          ctx.setFillStyle(inkColor);
+          ctx.setLineWidth(1.15);
+
+          if (m.pedal === 'down') {
+            ctx.setFont('Cormorant Garamond', 13, 'italic bold');
+            ctx.fillText('Ped.', startX, pedY + 4);
+            ctx.beginPath();
+            ctx.moveTo(startX + 28, pedY + 2);
+            ctx.lineTo(endX, pedY + 2);
+            ctx.stroke();
+          } else if (m.pedal === 'hold') {
+            ctx.beginPath();
+            ctx.moveTo(idx === 0 ? startX : xCursor, pedY + 2);
+            ctx.lineTo(endX, pedY + 2);
+            ctx.stroke();
+          } else if (m.pedal === 'lift') {
+            if (idx > 0) {
+              ctx.beginPath();
+              ctx.moveTo(xCursor, pedY + 2);
+              ctx.lineTo(startX, pedY + 2);
+              ctx.lineTo(startX, pedY - 6);
+              ctx.stroke();
+            }
+            ctx.setFont('Cormorant Garamond', 14, 'bold');
+            ctx.fillText('*', startX + 3, pedY + 5);
+          } else if (m.pedal === 'lift-end') {
+            ctx.beginPath();
+            ctx.moveTo(idx === 0 ? startX : xCursor, pedY + 2);
+            ctx.lineTo(endX - 10, pedY + 2);
+            ctx.lineTo(endX - 10, pedY - 6);
+            ctx.stroke();
+            ctx.setFont('Cormorant Garamond', 14, 'bold');
+            ctx.fillText('*', endX - 6, pedY + 5);
+          }
           ctx.restore();
         }
 
@@ -564,16 +679,19 @@ export const ScoreCanvas: React.FC<ScoreCanvasProps> = ({
       sys.forEach((m) => measureToSys.set(m.number, sIdx));
     });
 
+    const activePass = activeSlice?.pass ?? 1;
     completedSlices.forEach((sliceIdx) => {
       const sl = slices[sliceIdx];
       if (!sl) return;
+      // During pass 2 of a repeated section, only dim notes completed on pass 2
+      if (activePass === 2 && sl.pass === 1) return;
       const sysIdx = measureToSys.get(sl.measureNumber);
       if (sysIdx === undefined) return;
       if (sl.rhEventIndex !== null) perSys[sysIdx].push(`${sl.measureNumber}:rh:${sl.rhEventIndex}`);
       if (sl.lhEventIndex !== null) perSys[sysIdx].push(`${sl.measureNumber}:lh:${sl.lhEventIndex}`);
     });
     return perSys.map((arr) => arr.join(','));
-  }, [completedSlices, slices, systems, showCursor]);
+  }, [completedSlices, slices, systems, showCursor, activeSlice?.pass]);
 
   const activeSystemIdx = useMemo(() => {
     if (!activeSlice) return 0;

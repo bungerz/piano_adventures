@@ -91,7 +91,7 @@ export const UNIT_14_PIECES: Piece[] = [
       bar(5, [n('C4', 'q', { f: 1, lyric: 'Rise' }), n('E4', 'h', { lyric: 'and' }), n('E4', 'q', { lyric: 'and' })], [n(['C3', 'E3', 'G3'], 'w', { tieStart: true })]),
       bar(6, [n('E4', 'q', { lyric: 'shine,' }), n('E4', 'h', { lyric: 'and' }), n('E4', 'q', { lyric: 'and' })], [n(['C3', 'E3', 'G3'], 'w', { tieEnd: true })]),
       bar(7, [n('F4', 'q', { f: 4, lyric: 'give', slurStart: true }), n('F4', 'h', { lyric: 'God' }), n('E4', 'q', { f: 3, lyric: 'the' })], [n(['C3', 'F3', 'A3'], 'w', { tieStart: true })]),
-      bar(8, [n('F4', 'q', { lyric: 'glo-' }), n('F4', 'q', { lyric: 'ry,' }), n('F4', 'q', { lyric: 'glo-' }), n('E4', 'q', { lyric: 'ry.', slurEnd: true })], [n(['C3', 'F3', 'A3'], 'h'), r('h')]),
+      bar(8, [n('F4', 'q', { lyric: 'glo-' }), n('F4', 'q', { lyric: 'ry,' }), n('F4', 'q', { lyric: 'glo-' }), n('E4', 'q', { lyric: 'ry.', slurEnd: true })], [n(['C3', 'F3', 'A3'], 'h', { tieEnd: true }), r('h')]),
       bar(9, [n(['C4', 'C5'], 'h', { f: [1, 5], art: 'accent', lyric: 'Rise', dyn: 'f' }), n(['C4', 'C5'], 'h', { art: 'accent', lyric: 'and' })], [n(['C3', 'E3', 'G3'], 'w', { art: 'accent' })], { pedal: 'down' }),
       bar(10, [n(['C4', 'C5'], 'h', { f: [1, 5], art: 'accent', lyric: 'shine' }), n(['C4', 'C5'], 'h', { art: 'accent', lyric: 'and' })], [n(['C3', 'E3', 'G3'], 'w', { art: 'accent' })]),
       bar(11, [r('q'), n('F4', 'q', { lyric: 'give', slurStart: true }), n('F4', 'q', { lyric: 'God' }), n('F4', 'q', { lyric: 'the' })], [n(['C3', 'F3', 'A3'], 'q', { art: 'accent' }), r('q'), r('h')], { pedal: 'lift' }),

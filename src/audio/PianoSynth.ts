@@ -1,13 +1,23 @@
-import { DURATION_BEATS, midiToFreq, pitchToMidi, type NoteEvent, type Piece } from '../data/schema';
+import { DURATION_BEATS, midiToFreq, pitchToMidi, type Articulation, type NoteEvent, type Piece } from '../data/schema';
+import { expandMeasures } from '../engine/playbackOrder';
 
 export type PlaybackTrack = 'both' | 'rh' | 'lh' | 'duet' | 'both+duet';
+
+interface PedalSpan {
+  startSec: number;
+  endSec: number;
+}
+
+function hasArticulation(ev: NoteEvent, target: Articulation): boolean {
+  return ev.articulation === target || Boolean(ev.articulations?.includes(target));
+}
 
 /**
  * 100% Offline Acoustic Piano Synthesizer + Woodblock Metronome
  *
  * Uses a dedicated per-playback sessionGain + oscillator registry so calling
  * stop() immediately silences all scheduled future notes and tails cleanly.
- * Also sustains cross-measure tied notes accurately across barlines.
+ * Also sustains cross-measure tied notes, damper pedal spans, and fermatas accurately.
  */
 export class PianoSynth {
   private ctx: AudioContext | null = null;
@@ -73,7 +83,7 @@ export class PianoSynth {
     filter.frequency.setValueAtTime(Math.min(7200, freq * 4.5 + brightness * 0.4), t0);
     filter.frequency.exponentialRampToValueAtTime(
       Math.max(420, freq * 1.8),
-      t0 + Math.min(2.2, durationSec + 0.4)
+      t0 + Math.min(2.6, durationSec + 0.4)
     );
 
     const amp = (isDuet ? 0.16 : 0.24) * Math.max(0.2, Math.min(1, velocity));
@@ -136,18 +146,21 @@ export class PianoSynth {
   }
 
   /**
-   * Flatten a voice across selected measures so cross-measure ties sustain cleanly.
+   * Flatten a voice across expanded measures so cross-measure ties, damper pedal,
+   * and fermatas sustain cleanly across barlines.
    */
   private scheduleLinearVoice(
     events: NoteEvent[],
     startSec: number,
     secPerQuarter: number,
-    isDuet: boolean
+    isDuet: boolean,
+    pedalSpans: PedalSpan[]
   ): void {
     let localTime = startSec;
     for (let i = 0; i < events.length; i++) {
       const ev = events[i];
-      const baseDurSec = DURATION_BEATS[ev.duration] * secPerQuarter;
+      const fermataScale = hasArticulation(ev, 'fermata') ? 1.75 : 1;
+      const baseDurSec = DURATION_BEATS[ev.duration] * secPerQuarter * fermataScale;
 
       if (ev.keys.length > 0 && !ev.tieEnd) {
         // Extend duration across any chained tied continuations
@@ -155,19 +168,36 @@ export class PianoSynth {
         if (ev.tieStart) {
           let j = i + 1;
           while (j < events.length && events[j].tieEnd) {
-            totalDurSec += DURATION_BEATS[events[j].duration] * secPerQuarter;
+            const nextScale = hasArticulation(events[j], 'fermata') ? 1.75 : 1;
+            totalDurSec += DURATION_BEATS[events[j].duration] * secPerQuarter * nextScale;
             if (!events[j].tieStart) break;
             j++;
           }
         }
-        const playDur =
-          ev.articulation === 'staccato' ? totalDurSec * 0.45 : totalDurSec * 0.94;
-        const vel =
+
+        let playDur = hasArticulation(ev, 'staccato')
+          ? totalDurSec * 0.45
+          : totalDurSec * 0.94;
+
+        // If damper pedal is down at this note's onset, sustain until pedal lift (max 7.5s)
+        if (!isDuet) {
+          const activePedal = pedalSpans.find(
+            (span) => localTime >= span.startSec - 0.005 && localTime < span.endSec - 0.005
+          );
+          if (activePedal) {
+            const pedaledDur = Math.min(7.5, Math.max(playDur, activePedal.endSec - localTime));
+            playDur = pedaledDur;
+          }
+        }
+
+        const baseVel =
           ev.dynamic === 'p' || ev.dynamic === 'pp'
             ? 0.48
             : ev.dynamic === 'f' || ev.dynamic === 'ff'
               ? 0.88
               : 0.68;
+        const vel = hasArticulation(ev, 'accent') ? Math.min(1, baseVel + 0.16) : baseVel;
+
         for (const k of ev.keys) {
           this.playNote(k, playDur, vel, localTime, isDuet, true);
         }
@@ -187,7 +217,8 @@ export class PianoSynth {
       metronome?: boolean;
       countIn?: boolean;
       loopRange?: [number, number] | null;
-      onStep?: (measureNumber: number, beatInMeasure: number) => void;
+      honorRepeats?: boolean;
+      onStep?: (measureNumber: number, beatInMeasure: number, pass: 1 | 2, sequenceIndex: number) => void;
       onCountIn?: (beatNum: number) => void;
       onFinish?: () => void;
     }
@@ -203,11 +234,11 @@ export class PianoSynth {
     const [beatsPerMeasure, beatUnit] = piece.timeSignature;
     const quartersPerMeasure = beatsPerMeasure * (4 / beatUnit);
 
-    const startMeasure = options.loopRange ? options.loopRange[0] : 1;
-    const endMeasure = options.loopRange ? options.loopRange[1] : piece.measures.length;
-    const measures = piece.measures.filter(
-      (m) => m.number >= startMeasure && m.number <= endMeasure
-    );
+    const expanded = expandMeasures(piece.measures, {
+      loopRange: options.loopRange,
+      honorRepeats: options.honorRepeats ?? true,
+    });
+    const measures = expanded.map((e) => e.measure);
 
     let cursorSec = ctx.currentTime + 0.08;
 
@@ -230,13 +261,48 @@ export class PianoSynth {
 
     const pieceStartSec = cursorSec;
 
-    // Schedule flattened voices so cross-measure ties sustain smoothly
+    // Precompute measure time ranges & damper pedal sustain spans across expanded measures
+    const pedalSpans: PedalSpan[] = [];
+    let pedalStart: number | null = null;
+    let tScan = pieceStartSec;
+    for (const m of measures) {
+      const mDurSec = m.rh.reduce(
+        (s, e) => s + DURATION_BEATS[e.duration] * secPerQuarter * (hasArticulation(e, 'fermata') ? 1.75 : 1),
+        0
+      );
+      const mStart = tScan;
+      const mEnd = tScan + mDurSec;
+
+      if (m.pedal === 'down') {
+        if (pedalStart !== null) {
+          pedalSpans.push({ startSec: pedalStart, endSec: mStart });
+        }
+        pedalStart = mStart;
+      } else if (m.pedal === 'lift') {
+        if (pedalStart !== null) {
+          pedalSpans.push({ startSec: pedalStart, endSec: mStart });
+          pedalStart = null;
+        }
+      } else if (m.pedal === 'lift-end') {
+        if (pedalStart !== null) {
+          pedalSpans.push({ startSec: pedalStart, endSec: mEnd });
+          pedalStart = null;
+        }
+      }
+      tScan = mEnd;
+    }
+    if (pedalStart !== null) {
+      pedalSpans.push({ startSec: pedalStart, endSec: tScan });
+    }
+
+    // Schedule flattened voices so cross-measure ties & pedal spans sustain smoothly
     if (options.track === 'both' || options.track === 'rh' || options.track === 'both+duet') {
       this.scheduleLinearVoice(
         measures.flatMap((m) => m.rh),
         pieceStartSec,
         secPerQuarter,
-        false
+        false,
+        pedalSpans
       );
     }
     if (options.track === 'both' || options.track === 'lh' || options.track === 'both+duet') {
@@ -244,7 +310,8 @@ export class PianoSynth {
         measures.flatMap((m) => m.lh),
         pieceStartSec,
         secPerQuarter,
-        false
+        false,
+        pedalSpans
       );
     }
     if (options.track === 'duet' || options.track === 'both+duet') {
@@ -259,16 +326,19 @@ export class PianoSynth {
         };
         const duetRh = measures.flatMap((m) => m.duet?.rh ?? padRest(m));
         const duetLh = measures.flatMap((m) => m.duet?.lh ?? padRest(m));
-        this.scheduleLinearVoice(duetRh, pieceStartSec, secPerQuarter, true);
-        this.scheduleLinearVoice(duetLh, pieceStartSec, secPerQuarter, true);
+        this.scheduleLinearVoice(duetRh, pieceStartSec, secPerQuarter, true, []);
+        this.scheduleLinearVoice(duetLh, pieceStartSec, secPerQuarter, true, []);
       }
     }
 
-    // Schedule playhead callbacks on every unique note onset (including 8th notes!) + metronome clicks
-    for (const m of measures) {
+    // Schedule playhead callbacks on every unique note onset + metronome clicks
+    for (const { measure: m, pass, sequenceIndex } of expanded) {
       const mStart = cursorSec;
       const mQuarters = m.rh.reduce((s, e) => s + DURATION_BEATS[e.duration], 0);
-      const mDurSec = mQuarters * secPerQuarter;
+      const mDurSec = m.rh.reduce(
+        (s, e) => s + DURATION_BEATS[e.duration] * secPerQuarter * (hasArticulation(e, 'fermata') ? 1.75 : 1),
+        0
+      );
 
       // Metronome pulse on main beats
       const beatStepQuarters = 4 / beatUnit;
@@ -281,22 +351,30 @@ export class PianoSynth {
       }
 
       // Unique rhythmic attack offsets across RH & LH so 8th notes advance playhead smoothly
-      const offsets = new Set<number>();
-      let acc = 0;
+      const offsets = new Map<number, number>(); // beatOffset -> timeOffsetSec
+      let accBeat = 0;
+      let accSec = 0;
       for (const ev of m.rh) {
-        offsets.add(Math.round(acc * 1000) / 1000);
-        acc += DURATION_BEATS[ev.duration];
+        const key = Math.round(accBeat * 1000) / 1000;
+        if (!offsets.has(key)) offsets.set(key, accSec);
+        const durQ = DURATION_BEATS[ev.duration];
+        accBeat += durQ;
+        accSec += durQ * secPerQuarter * (hasArticulation(ev, 'fermata') ? 1.75 : 1);
       }
-      acc = 0;
+      accBeat = 0;
+      accSec = 0;
       for (const ev of m.lh) {
-        offsets.add(Math.round(acc * 1000) / 1000);
-        acc += DURATION_BEATS[ev.duration];
+        const key = Math.round(accBeat * 1000) / 1000;
+        if (!offsets.has(key)) offsets.set(key, accSec);
+        const durQ = DURATION_BEATS[ev.duration];
+        accBeat += durQ;
+        accSec += durQ * secPerQuarter * (hasArticulation(ev, 'fermata') ? 1.75 : 1);
       }
-      for (const beatOff of Array.from(offsets).sort((a, b) => a - b)) {
-        const bTime = mStart + beatOff * secPerQuarter;
+      for (const [beatOff, timeOff] of Array.from(offsets.entries()).sort((a, b) => a[0] - b[0])) {
+        const bTime = mStart + timeOff;
         const delayMs = Math.max(0, (bTime - ctx.currentTime) * 1000);
         const timerId = window.setTimeout(() => {
-          if (this.isPlaying) options.onStep?.(m.number, beatOff);
+          if (this.isPlaying) options.onStep?.(m.number, beatOff, pass, sequenceIndex);
         }, delayMs);
         this.activeTimers.push(timerId);
       }

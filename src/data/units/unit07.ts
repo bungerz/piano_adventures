@@ -274,7 +274,7 @@ export const UNIT_7_PIECES: Piece[] = [
       bar(10, [n('A4', 'q'), n('A4', 'q'), n('A4', 'q'), n('A4', 'q')], [n(['F3', 'A3', 'C4'], 'w', { tieStart: true })], {
         duet: { rh: [n('A3', 'q', { f: 3, art: 'staccato', dyn: 'f' }), n('A3', 'q', { art: 'staccato' }), n('A3', 'q', { art: 'staccato' }), n('A3', 'q', { art: 'staccato' })], lh: [n('F3', 'q', { f: 2, art: 'staccato' }), n('E3', 'q', { art: 'staccato' }), n('D3', 'q', { art: 'staccato' }), n('C3', 'q', { art: 'staccato' })] },
       }),
-      bar(11, [n('C5', 'h', { tieStart: true }), n('A4', 'q', { tieEnd: true }), n('F4', 'q', { slurStart: true })], [n(['F3', 'A3', 'C4'], 'w', { tieEnd: true })], {
+      bar(11, [n('C5', 'h', { slurStart: true }), n('A4', 'q'), n('F4', 'q', { slurEnd: true })], [n(['F3', 'A3', 'C4'], 'w', { tieEnd: true })], {
         duet: { rh: [n('C4', 'h', { f: 5, slurStart: true }), n('A3', 'q', { f: 3 }), n('F3', 'q', { f: 1, slurEnd: true })], lh: [n('F3', 'q', { art: 'staccato' }), n('E3', 'q', { art: 'staccato' }), n('D3', 'q', { art: 'staccato' }), n('C3', 'q', { art: 'staccato' })] },
       }),
       bar(12, [n('A4', 'q'), n('F4', 'q'), n('A4', 'q'), n('F4', 'q')], [n('C4', 'w', { tieStart: true })]),

@@ -27,6 +27,7 @@ import {
   type PracticeMode,
   type RunSummary,
 } from '../engine/ScoreFollower';
+import { pieceHasRepeats } from '../engine/playbackOrder';
 import type { ThemeMode } from '../hooks/useProgress';
 import { useWakeLock } from '../hooks/useWakeLock';
 import { KeyboardHint } from './KeyboardHint';
@@ -53,6 +54,7 @@ export const PracticeStage: React.FC<PracticeStageProps> = ({
   const [handFocus, setHandFocus] = useState<HandFocus>('both');
   const [bpm, setBpm] = useState<number>(piece.defaultBpm);
   const [metronomeOn, setMetronomeOn] = useState<boolean>(false);
+  const [honorRepeats, setHonorRepeats] = useState<boolean>(true);
   const [loopRange, setLoopRange] = useState<[number, number] | null>(null);
   const [loopAnchor, setLoopAnchor] = useState<number | null>(null);
   const [autoRamp, setAutoRamp] = useState<boolean>(false);
@@ -106,6 +108,7 @@ export const PracticeStage: React.FC<PracticeStageProps> = ({
   }, []);
 
   const hasDuet = useMemo(() => piece.measures.some((m) => Boolean(m.duet)), [piece]);
+  const hasRepeats = useMemo(() => pieceHasRepeats(piece), [piece]);
   const hasRhNotes = useMemo(
     () => piece.measures.some((m) => m.rh.some((ev) => ev.keys.length > 0)),
     [piece]
@@ -136,27 +139,29 @@ export const PracticeStage: React.FC<PracticeStageProps> = ({
   useEffect(() => {
     setBpm(piece.defaultBpm);
     setHandFocus('both');
+    setHonorRepeats(true);
     setLoopRange(null);
     setLoopAnchor(null);
   }, [piece.id, piece.defaultBpm]);
 
-  // Rebuild ScoreFollower whenever piece, handFocus, or loopRange changes
+  // Rebuild ScoreFollower whenever piece, handFocus, honorRepeats, or loopRange changes
   const rebuildFollower = useCallback(() => {
     const f = new ScoreFollower(piece, {
       mode,
       handFocus,
       loopRange,
+      honorRepeats,
       bpm,
     });
     followerRef.current = f;
     setActiveSliceIndex(0);
     setCompletedSlices(new Set());
     setSummary(null);
-  }, [piece, mode, handFocus, loopRange, bpm]);
+  }, [piece, mode, handFocus, loopRange, honorRepeats, bpm]);
 
   useEffect(() => {
     rebuildFollower();
-  }, [piece.id, handFocus, loopRange]);
+  }, [piece.id, handFocus, loopRange, honorRepeats]);
 
   useEffect(() => {
     followerRef.current?.setMode(mode);
@@ -167,8 +172,8 @@ export const PracticeStage: React.FC<PracticeStageProps> = ({
   }, [bpm]);
 
   const slices = useMemo(
-    () => buildBeatSlices(piece, handFocus, loopRange),
-    [piece, handFocus, loopRange]
+    () => buildBeatSlices(piece, handFocus, loopRange, honorRepeats),
+    [piece, handFocus, loopRange, honorRepeats]
   );
 
   const activeSlice = slices[activeSliceIndex] ?? null;
@@ -424,10 +429,14 @@ export const PracticeStage: React.FC<PracticeStageProps> = ({
       metronome: metronomeOn,
       countIn: targetTrack === 'duet',
       loopRange,
+      honorRepeats,
       onCountIn: (b) => setCountInBeat(b),
-      onStep: (measureNum, beatInMeasure) => {
+      onStep: (measureNum, beatInMeasure, _pass, sequenceIndex) => {
         const matchIdx = slices.findIndex(
-          (s) => s.measureNumber === measureNum && Math.abs(s.beatInMeasure - beatInMeasure) < 0.05
+          (s) =>
+            s.sequenceIndex === sequenceIndex &&
+            s.measureNumber === measureNum &&
+            Math.abs(s.beatInMeasure - beatInMeasure) < 0.05
         );
         if (matchIdx >= 0) setActiveSliceIndex(matchIdx);
       },
@@ -595,6 +604,17 @@ export const PracticeStage: React.FC<PracticeStageProps> = ({
             {piece.subtitle && <p className="piece-subtitle-serif">{piece.subtitle}</p>}
           </div>
           <div className="piece-tempo-mark">
+            {activeSlice?.pass === 2 && (
+              <span
+                style={{
+                  color: 'var(--accent-sage)',
+                  fontWeight: 600,
+                  marginRight: 8,
+                }}
+              >
+                Repeat 2/2 ·
+              </span>
+            )}
             {piece.tempoLabel} · ♩= {bpm}
           </div>
         </div>
@@ -814,6 +834,25 @@ export const PracticeStage: React.FC<PracticeStageProps> = ({
                 <Volume2 size={13} />
                 Pulse
               </button>
+
+              {hasRepeats && !loopRange && (
+                <button
+                  type="button"
+                  className={`chip-btn ${honorRepeats ? 'active' : ''}`}
+                  onClick={() => {
+                    if (demoPlaying) stopDemo();
+                    setHonorRepeats((v) => !v);
+                  }}
+                  title={
+                    honorRepeats
+                      ? 'Playing repeats as written in the book (click to skip repeats)'
+                      : 'Skipping repeats (click to honor repeats as written)'
+                  }
+                >
+                  <Repeat size={13} />
+                  Repeats
+                </button>
+              )}
 
               {loopRange && (
                 <button
