@@ -99,7 +99,7 @@ export const UNIT_8_PIECES: Piece[] = [
         8,
         [n('C5', 'h.', { slurEnd: true })],
         [n('C4', 'h.')],
-        { repeatEnd: true, duet: { rh: [n(['C3', 'E3'], 'h.')], lh: restBar(3) } }
+        { duet: { rh: [n(['C3', 'E3'], 'h.')], lh: restBar(3) } }
       ),
     ],
   },
@@ -163,12 +163,12 @@ export const UNIT_8_PIECES: Piece[] = [
       bar(
         8,
         [n('D5', 'w', { lyric: 'in,', slurEnd: true })],
-        [r('q'), n('D3', 'q', { f: 4, slurStart: true }), n('E3', 'q'), n('F3', 'q')]
+        [r('q'), n('D3', 'q', { f: 4, lyric: '(go', slurStart: true }), n('E3', 'q', { lyric: 'march-' }), n('F3', 'q', { lyric: 'ing' })]
       ),
       bar(
         9,
         [r('q'), n('E5', 'q', { f: 3, lyric: 'Oh,', slurStart: true }), n('E5', 'q', { lyric: 'how' }), n('D5', 'q', { lyric: 'I' })],
-        [n('G3', 'q', { f: 1, slurEnd: true }), r('h.')]
+        [n('G3', 'q', { f: 1, lyric: 'in)', slurEnd: true }), r('h.')]
       ),
       bar(
         10,
@@ -183,12 +183,12 @@ export const UNIT_8_PIECES: Piece[] = [
       bar(
         12,
         [n('G5', 'q', { f: 5, lyric: 'num-' }), n('F5', 'h.', { f: 4, lyric: 'ber,', tieStart: true })],
-        [r('h'), n('D3', 'q', { f: 4, slurStart: true }), n('E3', 'q')]
+        [r('h'), n('D3', 'q', { f: 4, lyric: '(yes,', slurStart: true }), n('E3', 'q', { lyric: 'I' })]
       ),
       bar(
         13,
         [n('F5', 'h', { tieEnd: true, slurEnd: true }), n('E5', 'q', { f: 3, dyn: 'f', lyric: 'when', slurStart: true }), n('F5', 'q', { lyric: 'the' })],
-        [n('F3', 'h', { f: 2, slurEnd: true }), n('E3', 'q', { slurStart: true }), n('F3', 'q')]
+        [n('F3', 'h', { f: 2, lyric: 'do)', slurEnd: true }), n('E3', 'q', { slurStart: true }), n('F3', 'q')]
       ),
       bar(
         14,
@@ -208,7 +208,7 @@ export const UNIT_8_PIECES: Piece[] = [
       bar(
         17,
         [r('q')],
-        [n('C3', 'q', { art: 'accent' })],
+        [n('C3', 'q', { arts: ['accent', 'staccato'] })],
         { incompleteEnd: true }
       ),
     ],
@@ -236,8 +236,8 @@ export const UNIT_8_PIECES: Piece[] = [
     measures: [
       // Drum Intro (mm. 1-4)
       bar(1, restBar(4), [n(['C3', 'G3'], 'h', { f: [5, 1], art: 'accent', dyn: 'f' }), n(['C3', 'G3'], 'q'), n(['C3', 'G3'], 'q')], { pedal: 'down' }),
-      bar(2, restBar(4), [n(['C3', 'G3'], 'h'), n(['C3', 'G3'], 'h')]),
-      bar(3, restBar(4), [n(['C3', 'G3'], 'h', { art: 'accent' }), n(['C3', 'G3'], 'q'), n(['C3', 'G3'], 'q')]),
+      bar(2, restBar(4), [n(['C3', 'G3'], 'h'), n(['C3', 'G3'], 'h')], { pedal: 'hold' }),
+      bar(3, restBar(4), [n(['C3', 'G3'], 'h', { art: 'accent' }), n(['C3', 'G3'], 'q'), n(['C3', 'G3'], 'q')], { pedal: 'hold' }),
       bar(4, restBar(4), [n(['C3', 'G3'], 'h'), n(['C3', 'G3'], 'h')], { pedal: 'lift' }),
       // Section A (Middle C Position, mm. 5-12)
       bar(5, [n('C4', 'q', { f: 1, dyn: 'mp' }), n('C4', '8', { slurStart: true }), n('D4', '8'), n('E4', 'q', { slurEnd: true }), n('E4', 'q')], [n(['C3', 'G3'], 'w', { tieStart: true })]),
@@ -258,12 +258,12 @@ export const UNIT_8_PIECES: Piece[] = [
       bar(19, [n('C4', 'w')], [n(['C3', 'G3'], 'h', { tieEnd: true }), n('F3', 'q', { f: 2 }), n('D3', 'q')]),
       bar(20, restBar(4), [n('C3', 'h'), r('h')]),
       // Drum Interlude (mm. 21-24)
-      bar(21, restBar(4), [n(['C3', 'G3'], 'h', { art: 'accent', dyn: 'f' }), n(['C3', 'G3'], 'q'), n(['C3', 'G3'], 'q')]),
-      bar(22, restBar(4), [n(['C3', 'G3'], 'h'), n(['C3', 'G3'], 'h')]),
-      bar(23, restBar(4), [n(['C3', 'G3'], 'h', { art: 'accent' }), n(['C3', 'G3'], 'q'), n(['C3', 'G3'], 'q')]),
-      bar(24, restBar(4), [n(['C3', 'G3'], 'h'), n(['C3', 'G3'], 'h')]),
+      bar(21, restBar(4), [n(['C3', 'G3'], 'h', { art: 'accent', dyn: 'f' }), n(['C3', 'G3'], 'q'), n(['C3', 'G3'], 'q')], { pedal: 'down' }),
+      bar(22, restBar(4), [n(['C3', 'G3'], 'h'), n(['C3', 'G3'], 'h')], { pedal: 'hold' }),
+      bar(23, restBar(4), [n(['C3', 'G3'], 'h', { art: 'accent' }), n(['C3', 'G3'], 'q'), n(['C3', 'G3'], 'q')], { pedal: 'hold' }),
+      bar(24, restBar(4), [n(['C3', 'G3'], 'h'), n(['C3', 'G3'], 'h')], { pedal: 'lift' }),
       // Section A1 (Treble C Position, mm. 25-32)
-      bar(25, [n('C5', 'q', { f: 1, dyn: 'mf' }), n('C5', '8', { slurStart: true }), n('D5', '8'), n('E5', 'q', { slurEnd: true }), n('E5', 'q')], [n(['C3', 'G3'], 'w', { tieStart: true })]),
+      bar(25, [n('C5', 'q', { f: 1, shift: true, dyn: 'mf' }), n('C5', '8', { slurStart: true }), n('D5', '8'), n('E5', 'q', { slurEnd: true }), n('E5', 'q')], [n(['C3', 'G3'], 'w', { tieStart: true })]),
       bar(26, [n('F5', 'q', { f: 4 }), n('F5', 'q'), n('E5', 'q'), n('E5', 'q')], [n(['C3', 'G3'], 'w', { tieEnd: true })]),
       bar(27, [n('C5', 'q', { f: 1 }), n('C5', '8', { slurStart: true }), n('D5', '8'), n('E5', 'q', { slurEnd: true }), n('E5', 'q')], [n(['C3', 'G3'], 'w', { tieStart: true })]),
       bar(28, [n('D5', 'q'), n('D5', 'q'), n('C5', 'h')], [n(['C3', 'G3'], 'w', { tieEnd: true })]),
@@ -280,10 +280,10 @@ export const UNIT_8_PIECES: Piece[] = [
       bar(38, [n('G5', 'q', { tieEnd: true }), n('E5', 'q', { f: 3 }), n('F5', 'q'), n('D5', 'q')], [n(['C3', 'G3'], 'w', { tieStart: true })]),
       bar(39, [n('C5', 'w')], [n(['C3', 'G3'], 'h', { tieEnd: true }), n('F3', 'q', { f: 2 }), n('D3', 'q')]),
       bar(40, restBar(4), [n('C3', 'h', { f: 5 }), r('h')]),
-      bar(41, [r('h'), n(['D5', 'G5'], 'q', { dyn: 'mf' }), n(['D5', 'G5'], 'q')], [n(['C3', 'G3'], 'h'), r('h')]),
-      bar(42, [r('h'), n(['D5', 'G5'], 'h')], [n(['C3', 'G3'], 'h'), r('h')]),
-      bar(43, [r('h'), n(['C4', 'G4'], 'h', { f: [1, 5] })], [n('C3', 'q', { slurStart: true }), n('G3', 'q', { slurEnd: true }), r('h')]),
-      bar(44, restBar(4), [n('C2', 'h', { f: 3 }), r('h')]),
+      bar(41, [r('h'), n(['D5', 'G5'], 'q', { dyn: 'mf' }), n(['D5', 'G5'], 'q')], [n(['C3', 'G3'], 'h'), r('h')], { pedal: 'down' }),
+      bar(42, [r('h'), n(['D5', 'G5'], 'h')], [n(['C3', 'G3'], 'h'), r('h')], { cue: 'rit.', pedal: 'hold' }),
+      bar(43, [r('h'), n(['C4', 'G4'], 'h', { f: [1, 5], shift: true })], [n('C3', 'q', { slurStart: true }), n('G3', 'q', { slurEnd: true }), r('h')], { pedal: 'hold' }),
+      bar(44, restBar(4), [n('C2', 'h', { f: 3, shift: true }), r('h')], { cue: 'L.H. 8va bassa', pedal: 'lift-end' }),
     ],
   },
 
@@ -355,13 +355,13 @@ export const UNIT_8_PIECES: Piece[] = [
       'Step through the three dynamic terraces smoothly — forte (f) in m. 1, mezzo forte (mf) in m. 3, and mezzo piano (mp) in m. 5 — before L.H. echoes softly at the end.',
     measures: [
       bar(1, [n('C5', 'q', { f: 1, dyn: 'f', lyric: 'Soar-', slurStart: true }), n('D5', 'q', { lyric: 'ing' }), n('E5', 'q', { lyric: 'and' })], restBar(3), { pedal: 'down' }),
-      bar(2, [n('G5', 'q', { lyric: 'soar-' }), n('E5', 'q', { lyric: 'ing,' }), n('C5', 'q', { lyric: 'the', slurEnd: true })], restBar(3)),
-      bar(3, [n('C5', 'q', { dyn: 'mf', lyric: 'ea-', slurStart: true }), n('D5', 'q', { lyric: "gle's" }), n('E5', 'q', { lyric: 'ex-' })], restBar(3)),
-      bar(4, [n('G5', 'q', { lyric: 'plor-' }), n('E5', 'q', { lyric: 'ing' }), n('C5', 'q', { lyric: 'the', slurEnd: true })], restBar(3)),
-      bar(5, [n('D5', 'q', { dyn: 'mp', lyric: 'wide', slurStart: true }), n('E5', 'q', { lyric: 'o-' }), n('F5', 'q', { lyric: 'pen' })], restBar(3)),
-      bar(6, [n('D5', 'q', { lyric: 'coun-' }), n('E5', 'q', { lyric: 'try' }), n('F5', 'q', { lyric: "that's" })], restBar(3)),
-      bar(7, [n('E5', 'h.', { lyric: 'home.', tieStart: true })], [r('q'), n('C4', 'q', { f: 1, dyn: 'p', slurStart: true }), n('G3', 'q')]),
-      bar(8, [n('E5', 'h.', { tieEnd: true, slurEnd: true })], [n('C3', 'h.', { slurEnd: true })], { pedal: 'lift' }),
+      bar(2, [n('G5', 'q', { lyric: 'soar-' }), n('E5', 'q', { lyric: 'ing,' }), n('C5', 'q', { lyric: 'the', slurEnd: true })], restBar(3), { pedal: 'hold' }),
+      bar(3, [n('C5', 'q', { dyn: 'mf', lyric: 'ea-', slurStart: true }), n('D5', 'q', { lyric: "gle's" }), n('E5', 'q', { lyric: 'ex-' })], restBar(3), { pedal: 'hold' }),
+      bar(4, [n('G5', 'q', { lyric: 'plor-' }), n('E5', 'q', { lyric: 'ing' }), n('C5', 'q', { lyric: 'the', slurEnd: true })], restBar(3), { pedal: 'hold' }),
+      bar(5, [n('D5', 'q', { dyn: 'mp', lyric: 'wide', slurStart: true }), n('E5', 'q', { lyric: 'o-' }), n('F5', 'q', { lyric: 'pen' })], restBar(3), { pedal: 'hold' }),
+      bar(6, [n('D5', 'q', { lyric: 'coun-' }), n('E5', 'q', { lyric: 'try' }), n('F5', 'q', { lyric: "that's" })], restBar(3), { pedal: 'hold' }),
+      bar(7, [n('E5', 'h.', { lyric: 'home.', tieStart: true })], [r('q'), n('C4', 'q', { f: 1, dyn: 'p', slurStart: true }), n('G3', 'q')], { pedal: 'hold' }),
+      bar(8, [n('E5', 'h.', { tieEnd: true, slurEnd: true })], [n('C3', 'h.', { slurEnd: true })], { pedal: 'lift-end' }),
     ],
   },
 ];
