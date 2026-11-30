@@ -40,7 +40,7 @@ export const UNIT_1_PIECES: Piece[] = [
     sourcePage: 12,
     kind: 'pre-staff',
     title: 'Amazing Grace',
-    subtitle: 'Early American Melody · Black Keys',
+    subtitle: 'Words by John Newton · Early American Melody',
     tempoLabel: 'Slowly',
     defaultBpm: 72,
     timeSignature: [3, 4],
@@ -51,7 +51,7 @@ export const UNIT_1_PIECES: Piece[] = [
       rhAnchor: { finger: 1, key: 'F#4' },
     },
     practiceTip:
-      'Find the 2-black-key group with L.H. 3–2 and the 3-black-key group with R.H. 1–2–3. Listen for long, singing tones.',
+      'Find the 2-black-key group with L.H. 3–2 and the 3-black-key group with R.H. 1–2–3 (plus 5 on high C#). Listen for long, singing tones.',
     measures: [
       bar(1, [r('q')], [n('C#4', 'q', { f: 3, lyric: 'A-', dyn: 'f' })], {
         pickup: true,
@@ -61,7 +61,7 @@ export const UNIT_1_PIECES: Piece[] = [
         2,
         [n('F#4', 'h', { f: 1, lyric: 'maz-' }), n('A#4', '8', { f: 3, lyric: 'ing' }), n('F#4', '8', { f: 1 })],
         restBar(3),
-        { duet: { rh: [n(['F#3', 'A#3'], 'h.'), ], lh: [n('F#2', 'h.')] } }
+        { duet: { rh: [n(['F#3', 'A#3'], 'h.')], lh: [n('F#2', 'h.')] } }
       ),
       bar(
         3,
@@ -78,7 +78,7 @@ export const UNIT_1_PIECES: Piece[] = [
       bar(
         5,
         restBar(3),
-        [n('C#4', 'h', { f: 3, lyric: 'sound' }), n('C#4', 'q', { f: 3, lyric: 'that' })],
+        [n('C#4', 'h', { f: 3, lyric: 'sound' }), n('C#4', 'q', { lyric: 'that' })],
         { duet: { rh: [n(['F#3', 'A#3'], 'h.')], lh: [n('F#2', 'h.')] } }
       ),
       bar(
@@ -95,9 +95,63 @@ export const UNIT_1_PIECES: Piece[] = [
       ),
       bar(
         8,
-        [n('C#5', 'h', { f: 5, lyric: 'me!' })],
+        [n('C#5', 'h.', { f: 5, lyric: 'me!' })],
+        restBar(3),
+        { duet: { rh: [n(['G#3', 'C#4'], 'h.')], lh: [n('C#3', 'h.')] } }
+      ),
+      bar(
+        9,
+        [r('h'), n('A#4', 'q', { f: 3, lyric: 'I' })],
+        restBar(3),
+        { duet: { rh: [n(['G#3', 'C#4'], 'h.')], lh: [n('C#3', 'h.')] } }
+      ),
+      bar(
+        10,
+        [n('C#5', 'h', { f: 5, lyric: 'once' }), n('C#5', '8', { f: 5, lyric: 'was' }), n('A#4', '8', { f: 3 })],
+        restBar(3),
+        { duet: { rh: [n(['F#3', 'A#3'], 'h.')], lh: [n('F#2', 'h.')] } }
+      ),
+      bar(
+        11,
+        [n('F#4', 'h', { f: 1, lyric: 'lost,' }), r('q')],
+        [r('h'), n('C#4', 'q', { f: 3, lyric: 'but' })],
+        { duet: { rh: [n(['F#3', 'A#3'], 'h.')], lh: [n('F#2', 'h.')] } }
+      ),
+      bar(
+        12,
+        [r('h'), n('F#4', 'q', { f: 1, lyric: 'am' })],
+        [n('D#4', 'h', { f: 2, lyric: 'now' }), r('q')],
+        { duet: { rh: [n(['F#3', 'B3'], 'h.')], lh: [n('B2', 'h.')] } }
+      ),
+      bar(
+        13,
+        restBar(3),
+        [n('D#4', '8', { f: 2 }), n('C#4', '8', { f: 3 }), n('C#4', 'h', { lyric: 'found.' })],
+        { duet: { rh: [n(['F#3', 'A#3'], 'h.')], lh: [n('F#2', 'h.')] } }
+      ),
+      bar(
+        14,
+        [r('h'), n('F#4', 'q', { f: 1, lyric: 'Was' })],
+        [r('h'), n('C#4', 'q', { f: 3, lyric: 'Was' })],
+        { duet: { rh: [n(['F#3', 'A#3'], 'h.')], lh: [n('F#2', 'h.')] } }
+      ),
+      bar(
+        15,
+        [n('F#4', 'h', { lyric: 'blind,' }), n('A#4', '8', { f: 3, lyric: 'but' }), n('F#4', '8', { f: 1 })],
+        restBar(3),
+        { duet: { rh: [n(['F#3', 'A#3'], 'h.')], lh: [n('F#2', 'h.')] } }
+      ),
+      bar(
+        16,
+        [n('A#4', 'h', { f: 3, lyric: 'now' }), n('G#4', 'q', { f: 2, lyric: 'I' })],
+        restBar(3),
+        { duet: { rh: [n(['F#3', 'C#4'], 'h.')], lh: [n('C#3', 'h.')] } }
+      ),
+      bar(
+        17,
+        [n('F#4', 'h', { f: 1, lyric: 'see.' })],
         [r('h')],
-        { incompleteEnd: true, duet: { rh: [n(['G#3', 'C#4'], 'h')], lh: [n('C#3', 'h')] } }
+        { incompleteEnd: true, duet: { rh: [n(['F#3', 'A#3'], 'h')], lh: [n('F#2', 'h')] } }
       ),
     ],
   },
@@ -124,7 +178,7 @@ export const UNIT_1_PIECES: Piece[] = [
     measures: [
       bar(
         1,
-        [n('C#4', 'q', { f: 2, lyric: 'Camp-', dyn: 'f' }), n('C#4', 'q', { f: 2, lyric: 'town' }), r('q'), n('C#4', 'q', { f: 2, lyric: 'dies' })],
+        [n('C#4', 'q', { f: 2, lyric: 'Camp-', dyn: 'f' }), n('C#4', 'q', { f: 2, lyric: 'town' }), r('q'), n('C#4', 'q', { f: 2, lyric: '-dies' })],
         [r('h'), n('A#3', 'q', { f: 2, lyric: 'la-' }), r('q')],
         { duet: { rh: [r('q'), n(['F#3', 'A#3', 'C#4'], 'q'), r('q'), n(['F#3', 'A#3', 'C#4'], 'q')], lh: [n('F#2', 'h'), n('C#3', 'h')] } }
       ),
@@ -186,22 +240,23 @@ export const UNIT_1_PIECES: Piece[] = [
     timeSignature: [4, 4],
     keySignature: 'C',
     handPosition: {
-      label: 'White Keys · R.H. Finger 3 from A4 up to G5 and back',
-      rhAnchor: { finger: 3, key: 'A4' },
+      label: 'White Keys · R.H. Finger 3 from A3 up to G4 and back',
+      rhAnchor: { finger: 3, key: 'A3' },
     },
     practiceTip:
       'Say each white-key letter name aloud as you play with finger 3 — first forte (f), then piano (p) on repeat.',
     measures: [
-      bar(1, [n('A4', 'q', { f: 3, dyn: 'f' }), n('B4', 'q', { f: 3 }), n('C5', 'q', { f: 3 }), n('D5', 'q', { f: 3 })], restBar(4), {
+      bar(1, [n('A3', 'q', { f: 3, dyn: 'f' }), n('B3', 'q', { f: 3 }), n('C4', 'q', { f: 3 }), n('D4', 'q', { f: 3 })], restBar(4), {
+        cue: 'f–p on repeat',
         duet: { rh: [n(['C4', 'E4'], 'h'), n(['B3', 'D4'], 'h')], lh: [n('A2', 'h'), n('G2', 'h')] },
       }),
-      bar(2, [n('E5', 'q', { f: 3 }), n('F5', 'q', { f: 3 }), n('G5', 'h', { f: 3 })], restBar(4), {
+      bar(2, [n('E4', 'q', { f: 3 }), n('F4', 'q', { f: 3 }), n('G4', 'h', { f: 3 })], restBar(4), {
         duet: { rh: [n(['C4', 'E4'], 'h'), n(['B3', 'D4'], 'h')], lh: [n('F2', 'h'), n('G2', 'h')] },
       }),
-      bar(3, [n('G5', 'q', { f: 3 }), n('F5', 'q', { f: 3 }), n('E5', 'q', { f: 3 }), n('D5', 'q', { f: 3 })], restBar(4), {
+      bar(3, [n('G4', 'q', { f: 3 }), n('F4', 'q', { f: 3 }), n('E4', 'q', { f: 3 }), n('D4', 'q', { f: 3 })], restBar(4), {
         duet: { rh: [n(['B3', 'D4'], 'h'), n(['C4', 'E4'], 'h')], lh: [n('G2', 'h'), n('A2', 'h')] },
       }),
-      bar(4, [n('C5', 'q', { f: 3 }), n('B4', 'q', { f: 3 }), n('A4', 'h', { f: 3 })], restBar(4), {
+      bar(4, [n('C4', 'q', { f: 3 }), n('B3', 'q', { f: 3 }), n('A3', 'h', { f: 3 })], restBar(4), {
         repeatEnd: true,
         duet: { rh: [n(['A3', 'C4'], 'w')], lh: [n('A2', 'w')] },
       }),
@@ -234,16 +289,16 @@ export const UNIT_1_PIECES: Piece[] = [
       bar(2, [n('E4', 'q', { f: 3 }), n(['C4', 'E4'], 'q', { f: [1, 3] }), n(['C4', 'E4'], 'h', { f: [1, 3] })], restBar(4), {
         duet: { rh: [n('G3', 'w')], lh: [n('C3', 'w')] },
       }),
-      bar(3, [n('D4', 'q', { f: 2 }), n('D4', 'q', { f: 2 }), n('D4', 'h', { f: 2 })], restBar(4), {
+      bar(3, [n('D4', 'q', { f: 2 }), n('D4', 'q'), n('D4', 'h')], restBar(4), {
         duet: { rh: [n('G3', 'w')], lh: [n('G2', 'h'), n('B2', 'h')] },
       }),
-      bar(4, [n('E4', 'q', { f: 3 }), n(['C4', 'E4'], 'q', { f: [1, 3] }), n(['C4', 'E4'], 'h', { f: [1, 3] })], restBar(4), {
+      bar(4, [n('E4', 'q', { f: 3 }), n(['C4', 'E4'], 'q', { f: [1, 3] }), n(['C4', 'E4'], 'h')], restBar(4), {
         duet: { rh: [n('G3', 'w')], lh: [n('C3', 'w')] },
       }),
       bar(5, restBar(4), [n('E3', 'q', { f: 1 }), n('D3', 'q', { f: 2 }), n('C3', 'q', { f: 3 }), n('D3', 'q', { f: 2 })], {
         duet: { rh: [n('G3', 'w')], lh: [n('C3', 'h'), n('G2', 'h')] },
       }),
-      bar(6, restBar(4), [n('E3', 'q', { f: 1 }), n(['C3', 'E3'], 'q', { f: [3, 1] }), n(['C3', 'E3'], 'h', { f: [3, 1] })], {
+      bar(6, restBar(4), [n('E3', 'q', { f: 1 }), n(['C3', 'E3'], 'q', { f: [3, 1] }), n(['C3', 'E3'], 'h')], {
         duet: { rh: [n('G3', 'w')], lh: [n('C3', 'w')] },
       }),
       bar(7, restBar(4), [n('D3', 'q', { f: 2 }), n('D3', 'q', { f: 2 }), n('E3', 'q', { f: 1 }), n('D3', 'q', { f: 2 })], {
@@ -262,7 +317,7 @@ export const UNIT_1_PIECES: Piece[] = [
     sourcePage: 21,
     kind: 'pre-staff',
     title: 'Merrily We Roll Along (F–G–A)',
-    subtitle: 'Transposing to F–G–A',
+    subtitle: 'Traditional · Transposing to F–G–A',
     tempoLabel: 'Lively',
     defaultBpm: 108,
     timeSignature: [4, 4],
@@ -276,11 +331,11 @@ export const UNIT_1_PIECES: Piece[] = [
       'Same finger pattern, new home on F–G–A — notice how your ear recognizes the transposed melody immediately.',
     measures: [
       bar(1, [n('A4', 'q', { f: 3, dyn: 'f' }), n('G4', 'q', { f: 2 }), n('F4', 'q', { f: 1 }), n('G4', 'q', { f: 2 })], restBar(4)),
-      bar(2, [n('A4', 'q', { f: 3 }), n(['F4', 'A4'], 'q', { f: [1, 3] }), n(['F4', 'A4'], 'h', { f: [1, 3] })], restBar(4)),
-      bar(3, [n('G4', 'q', { f: 2 }), n('G4', 'q', { f: 2 }), n('G4', 'h', { f: 2 })], restBar(4)),
-      bar(4, [n('A4', 'q', { f: 3 }), n(['F4', 'A4'], 'q', { f: [1, 3] }), n(['F4', 'A4'], 'h', { f: [1, 3] })], restBar(4)),
+      bar(2, [n('A4', 'q', { f: 3 }), n(['F4', 'A4'], 'q'), n(['F4', 'A4'], 'h')], restBar(4)),
+      bar(3, [n('G4', 'q', { f: 2 }), n('G4', 'q'), n('G4', 'h')], restBar(4)),
+      bar(4, [n('A4', 'q', { f: 3 }), n(['F4', 'A4'], 'q'), n(['F4', 'A4'], 'h')], restBar(4)),
       bar(5, restBar(4), [n('A3', 'q', { f: 1 }), n('G3', 'q', { f: 2 }), n('F3', 'q', { f: 3 }), n('G3', 'q', { f: 2 })]),
-      bar(6, restBar(4), [n('A3', 'q', { f: 1 }), n(['F3', 'A3'], 'q', { f: [3, 1] }), n(['F3', 'A3'], 'h', { f: [3, 1] })]),
+      bar(6, restBar(4), [n('A3', 'q', { f: 1 }), n(['F3', 'A3'], 'q'), n(['F3', 'A3'], 'h')]),
       bar(7, restBar(4), [n('G3', 'q', { f: 2 }), n('G3', 'q', { f: 2 }), n('A3', 'q', { f: 1 }), n('G3', 'q', { f: 2 })]),
       bar(8, restBar(4), [n('F3', 'w', { f: 3 })]),
     ],
@@ -304,16 +359,18 @@ export const UNIT_1_PIECES: Piece[] = [
       rhAnchor: { finger: 1, key: 'C4' },
     },
     practiceTip:
-      'Keep quarter notes steady and even across all 5 fingers. Try repeating piano (p).',
+      'Keep quarter notes steady and even across all 5 fingers. Play forte (f) first, then piano (p) on repeat.',
     measures: [
-      bar(1, [n('C4', 'q', { f: 1, dyn: 'f' }), n('D4', 'q', { f: 2 }), n('E4', 'q', { f: 3 }), n('F4', 'q', { f: 4 })], restBar(4)),
+      bar(1, [n('C4', 'q', { f: 1, dyn: 'f' }), n('D4', 'q', { f: 2 }), n('E4', 'q', { f: 3 }), n('F4', 'q', { f: 4 })], restBar(4), {
+        cue: 'f–p on repeat',
+      }),
       bar(2, [n('G4', 'q', { f: 5 }), n('F4', 'q', { f: 4 }), n('E4', 'q', { f: 3 }), n('D4', 'q', { f: 2 })], restBar(4)),
       bar(3, [n('C4', 'q', { f: 1 }), n('D4', 'q', { f: 2 }), n('E4', 'q', { f: 3 }), n('F4', 'q', { f: 4 })], restBar(4)),
       bar(4, [n('G4', 'w', { f: 5 })], restBar(4)),
       bar(5, restBar(4), [n('G3', 'q', { f: 1 }), n('F3', 'q', { f: 2 }), n('E3', 'q', { f: 3 }), n('D3', 'q', { f: 4 })]),
       bar(6, restBar(4), [n('C3', 'q', { f: 5 }), n('D3', 'q', { f: 4 }), n('E3', 'q', { f: 3 }), n('F3', 'q', { f: 2 })]),
       bar(7, restBar(4), [n('G3', 'q', { f: 1 }), n('F3', 'q', { f: 2 }), n('E3', 'q', { f: 3 }), n('D3', 'q', { f: 4 })]),
-      bar(8, restBar(4), [n('C3', 'w', { f: 5 })]),
+      bar(8, restBar(4), [n('C3', 'w', { f: 5 })], { repeatEnd: true }),
     ],
   },
 
@@ -335,16 +392,19 @@ export const UNIT_1_PIECES: Piece[] = [
       rhAnchor: { finger: 1, key: 'C4' },
     },
     practiceTip:
-      'Skip one key and one finger each time (1–3–5). Optional: hold the damper pedal down to hear the C chord shimmer.',
+      'Skip one key and one finger each time (1–3–5). Depress the damper pedal throughout to hear the C chord shimmer, and repeat piano (p).',
     measures: [
-      bar(1, [n('C4', 'q', { f: 1, dyn: 'f' }), n('E4', 'q', { f: 3 }), n('G4', 'h', { f: 5 })], restBar(4)),
-      bar(2, [n('G4', 'q', { f: 5 }), n('E4', 'q', { f: 3 }), n('C4', 'h', { f: 1 })], restBar(4)),
-      bar(3, [n('C4', 'q', { f: 1 }), n('C4', 'q', { f: 1 }), n('E4', 'q', { f: 3 }), n('E4', 'q', { f: 3 })], restBar(4)),
-      bar(4, [n('G4', 'w', { f: 5 })], restBar(4)),
-      bar(5, restBar(4), [n('G3', 'q', { f: 1 }), n('E3', 'q', { f: 3 }), n('C3', 'h', { f: 5 })]),
-      bar(6, restBar(4), [n('C3', 'q', { f: 5 }), n('E3', 'q', { f: 3 }), n('G3', 'h', { f: 1 })]),
-      bar(7, restBar(4), [n('G3', 'q', { f: 1 }), n('G3', 'q', { f: 1 }), n('E3', 'q', { f: 3 }), n('E3', 'q', { f: 3 })]),
-      bar(8, restBar(4), [n('C3', 'w', { f: 5 })]),
+      bar(1, [n('C4', 'q', { f: 1, dyn: 'f' }), n('E4', 'q', { f: 3 }), n('G4', 'h', { f: 5 })], restBar(4), {
+        cue: 'f–p on repeat',
+        pedal: 'down',
+      }),
+      bar(2, [n('G4', 'q', { f: 5 }), n('E4', 'q', { f: 3 }), n('C4', 'h', { f: 1 })], restBar(4), { pedal: 'hold' }),
+      bar(3, [n('C4', 'q', { f: 1 }), n('C4', 'q'), n('E4', 'q', { f: 3 }), n('E4', 'q')], restBar(4), { pedal: 'hold' }),
+      bar(4, [n('G4', 'w', { f: 5 })], restBar(4), { pedal: 'hold' }),
+      bar(5, restBar(4), [n('G3', 'q', { f: 1 }), n('E3', 'q', { f: 3 }), n('C3', 'h', { f: 5 })], { pedal: 'hold' }),
+      bar(6, restBar(4), [n('C3', 'q', { f: 5 }), n('E3', 'q', { f: 3 }), n('G3', 'h', { f: 1 })], { pedal: 'hold' }),
+      bar(7, restBar(4), [n('G3', 'q', { f: 1 }), n('G3', 'q'), n('E3', 'q', { f: 3 }), n('E3', 'q')], { pedal: 'hold' }),
+      bar(8, restBar(4), [n('C3', 'w', { f: 5 })], { repeatEnd: true, pedal: 'lift-end' }),
     ],
   },
 
@@ -355,7 +415,7 @@ export const UNIT_1_PIECES: Piece[] = [
     sourcePage: 24,
     kind: 'repertoire',
     title: 'Ode to Joy',
-    subtitle: 'Theme from Symphony No. 9 — Ludwig van Beethoven',
+    subtitle: 'Theme from the 9th Symphony — Ludwig van Beethoven',
     tempoLabel: 'Moderately',
     defaultBpm: 98,
     timeSignature: [4, 4],
@@ -366,10 +426,11 @@ export const UNIT_1_PIECES: Piece[] = [
       rhAnchor: { finger: 1, key: 'C4' },
     },
     practiceTip:
-      'Notice the A–A¹–B–A¹ form: R.H. leads (mm. 1–4), L.H. answers (mm. 5–8), then both hands join together proudly in m. 13!',
+      'Notice the A–A¹–B–A¹ form: R.H. leads (mm. 1–4), L.H. answers (mm. 5–8), Section B grows louder into L.H. G3 (mm. 9–12), then both hands join together proudly in m. 13!',
     measures: [
       // Section A (R.H.)
       bar(1, [n('E4', 'q', { f: 3, dyn: 'f' }), n('E4', 'q'), n('F4', 'q', { f: 4 }), n('G4', 'q', { f: 5 })], restBar(4), {
+        cue: 'A',
         duet: { rh: [n('G3', 'q'), n('C4', 'q'), n('B3', 'q'), n('C4', 'q')], lh: [n('C3', 'w')] },
       }),
       bar(2, [n('G4', 'q', { f: 5 }), n('F4', 'q', { f: 4 }), n('E4', 'q', { f: 3 }), n('D4', 'q', { f: 2 })], restBar(4), {
@@ -383,6 +444,7 @@ export const UNIT_1_PIECES: Piece[] = [
       }),
       // Section A1 (L.H.)
       bar(5, restBar(4), [n('E3', 'q', { f: 3 }), n('E3', 'q'), n('F3', 'q', { f: 2 }), n('G3', 'q', { f: 1 })], {
+        cue: 'A¹',
         duet: { rh: [n('C4', 'h'), n('G3', 'h')], lh: [n('C3', 'w')] },
       }),
       bar(6, restBar(4), [n('G3', 'q', { f: 1 }), n('F3', 'q', { f: 2 }), n('E3', 'q', { f: 3 }), n('D3', 'q', { f: 4 })], {
@@ -396,9 +458,11 @@ export const UNIT_1_PIECES: Piece[] = [
       }),
       // Section B (R.H. with L.H. G3 in m.12)
       bar(9, [n('D4', 'q', { f: 2, dyn: 'p' }), n('D4', 'q'), n('E4', 'q', { f: 3 }), n('C4', 'q', { f: 1 })], restBar(4), {
+        cue: 'B',
         duet: { rh: [n('G3', 'h'), n('C4', 'h')], lh: [n('G2', 'w')] },
       }),
       bar(10, [n('D4', 'q', { f: 2 }), n('F4', 'q', { f: 4 }), n('E4', 'q', { f: 3 }), n('C4', 'q', { f: 1 })], restBar(4), {
+        cue: 'growing louder',
         duet: { rh: [n('B3', 'h'), n('C4', 'h')], lh: [n('G2', 'w')] },
       }),
       bar(11, [n('D4', 'q', { f: 2 }), n('F4', 'q', { f: 4 }), n('E4', 'q', { f: 3 }), n('D4', 'q', { f: 2 })], restBar(4), {
@@ -412,7 +476,10 @@ export const UNIT_1_PIECES: Piece[] = [
         13,
         [n('E4', 'q', { f: 3, dyn: 'f' }), n('E4', 'q'), n('F4', 'q', { f: 4 }), n('G4', 'q', { f: 5 })],
         [n('E3', 'q', { f: 3 }), n('E3', 'q'), n('F3', 'q', { f: 2 }), n('G3', 'q', { f: 1 })],
-        { duet: { rh: [n(['C4', 'E4'], 'h'), n(['C4', 'G4'], 'h')], lh: [n('C3', 'w')] } }
+        {
+          cue: 'A¹ · Play hands together.',
+          duet: { rh: [n(['C4', 'E4'], 'h'), n(['C4', 'G4'], 'h')], lh: [n('C3', 'w')] },
+        }
       ),
       bar(
         14,

@@ -40,7 +40,7 @@ export const UNIT_3_PIECES: Piece[] = [
     sourcePage: 42,
     kind: 'warmup',
     title: 'Chant of the Monk',
-    subtitle: 'Treble Clef G · Stepwise Phrasing',
+    subtitle: 'Treble Clef Note - G · Phrasing & Wrist Breath',
     tempoLabel: 'Rather slowly, floating',
     defaultBpm: 80,
     timeSignature: [4, 4],
@@ -50,12 +50,14 @@ export const UNIT_3_PIECES: Piece[] = [
       rhAnchor: { finger: 1, key: 'C4' },
     },
     practiceTip:
-      'Lift your wrist lightly at the end of measure 2 ("lift") so the phrase breathes naturally.',
+      'Lift your wrist lightly at the end of each slur ("lift") so the phrase breathes naturally; play forte (f) first, then piano (p) on repeat.',
     measures: [
       bar(1, [n('C4', 'q', { f: 1, lyric: 'Al-', dyn: 'f', slurStart: true }), n('D4', 'q'), n('E4', 'q', { lyric: 'le-' }), n('F4', 'q')], restBar(4), {
+        cue: 'f-p on repeat',
         duet: { rh: [n('E3', 'q'), n('F3', 'q'), n('G3', 'q'), n('A3', 'q')], lh: [n('C3', 'w')] },
       }),
       bar(2, [n('G4', 'q', { f: 5, lyric: 'lu-' }), n('F4', 'q'), n('E4', 'h', { lyric: 'ia,', slurEnd: true })], restBar(4), {
+        cue: 'lift',
         duet: { rh: [n('B3', 'q'), n('A3', 'q'), n('G3', 'h')], lh: [n('C3', 'w')] },
       }),
       bar(3, [n('D4', 'q', { f: 2, lyric: 'Al-', slurStart: true }), n('C4', 'q'), n('D4', 'q'), n('E4', 'q')], restBar(4), {
@@ -64,8 +66,9 @@ export const UNIT_3_PIECES: Piece[] = [
       bar(4, [n('F4', 'q', { f: 4, lyric: 'le-' }), n('E4', 'q'), n('D4', 'h', { lyric: 'lu-' })], restBar(4), {
         duet: { rh: [n('A3', 'q'), n('G3', 'q'), n('F3', 'h')], lh: [n('G2', 'w')] },
       }),
-      bar(5, [n('C4', 'w', { f: 1, lyric: 'ia.', slurEnd: true })], restBar(4), {
+      bar(5, [n('C4', 'w', { lyric: 'ia.', slurEnd: true })], restBar(4), {
         repeatEnd: true,
+        cue: 'lift',
         duet: { rh: [n(['E3', 'G3'], 'w')], lh: [n('C3', 'w')] },
       }),
     ],
@@ -157,38 +160,38 @@ export const UNIT_3_PIECES: Piece[] = [
     timeSignature: [4, 4],
     keySignature: 'C',
     handPosition: {
-      label: 'L.H. 3–2–1 on G3–A3–B3 · R.H. 1–3–5 on C4–E4–G4',
+      label: 'L.H. 3–2 on G3–A3 · R.H. 1–3 on C4–E4 (Coda shifts 8va & 15ma)',
       lhAnchor: { finger: 2, key: 'A3' },
       rhAnchor: { finger: 3, key: 'E4' },
     },
     practiceTip:
-      'Keep the tone luminous and balanced; in mm. 9–12, feel the warm blocked 2nds (L.H. G3+A3) answering the R.H. 3rds (C4+E4).',
+      'Hold the damper pedal down across the whole piece; in mm. 9–12, feel the warm blocked 2nds (L.H. G3+A3) answering R.H. 3rds (C4+E4), then float both hands up 8va (m. 18) and 15ma (mm. 19–20) before lifting the pedal.',
     measures: [
-      // Section A
+      // Section A (mm. 1-4)
       bar(1, [n('E4', 'q', { f: 3, dyn: 'f', slurStart: true }), n('D4', 'q'), n('C4', 'q'), r('q')], [r('h.'), n('A3', 'q', { f: 2 })], { pedal: 'down' }),
-      bar(2, restBar(4), [n('G3', 'h', { f: 3 }), n('A3', 'h', { slurEnd: true })]),
-      bar(3, [n('E4', 'q', { slurStart: true }), n('D4', 'q'), n('C4', 'q'), r('q')], [r('h.'), n('A3', 'q')]),
-      bar(4, restBar(4), [n('G3', 'w', { slurEnd: true })]),
-      // Echo p
-      bar(5, [n('E4', 'q', { dyn: 'p', slurStart: true }), n('D4', 'q'), n('C4', 'q'), r('q')], [r('h.'), n('A3', 'q')]),
-      bar(6, restBar(4), [n('G3', 'h'), n('A3', 'h', { slurEnd: true })]),
-      bar(7, [n('E4', 'q', { slurStart: true }), n('D4', 'q'), n('C4', 'q'), r('q')], [r('h.'), n('A3', 'q')]),
-      bar(8, restBar(4), [n('G3', 'w', { slurEnd: true })]),
-      // Section B (Blocked 2nds & 3rds)
-      bar(9, restBar(4), [n(['G3', 'A3'], 'h', { f: [3, 2], dyn: 'f' }), n(['G3', 'A3'], 'h')]),
-      bar(10, [n(['C4', 'E4'], 'h', { f: [1, 3] }), n(['C4', 'E4'], 'h')], restBar(4)),
-      bar(11, restBar(4), [n(['G3', 'A3'], 'h', { dyn: 'p' }), n(['G3', 'A3'], 'h')]),
-      bar(12, [n(['C4', 'E4'], 'w')], restBar(4)),
-      // Section A1
-      bar(13, [n('E4', 'q', { dyn: 'f', slurStart: true }), n('D4', 'q'), n('C4', 'q'), r('q')], [r('h.'), n('A3', 'q')]),
-      bar(14, restBar(4), [n('G3', 'h'), n('A3', 'h')]),
-      bar(15, restBar(4), [n('A3', 'h'), n('A3', 'h')]),
-      bar(16, [n('C4', 'w', { slurEnd: true })], restBar(4)),
-      // Coda (Both hands shimmer higher)
-      bar(17, [n(['C4', 'E4'], 'w', { f: [1, 3] })], [n(['G3', 'A3'], 'w', { f: [3, 2] })]),
-      bar(18, [n(['C5', 'E5'], 'w', { dyn: 'p' })], [n(['G4', 'A4'], 'w')]),
-      bar(19, [n(['C6', 'E6'], 'w', { dyn: 'pp', tieStart: true })], [n(['G5', 'A5'], 'w', { tieStart: true })]),
-      bar(20, [n(['C6', 'E6'], 'w', { tieEnd: true })], [n(['G5', 'A5'], 'w', { tieEnd: true })], { pedal: 'lift' }),
+      bar(2, restBar(4), [n('G3', 'h', { f: 3 }), n('A3', 'h', { slurEnd: true })], { pedal: 'hold' }),
+      bar(3, [n('E4', 'q', { slurStart: true }), n('D4', 'q'), n('C4', 'q'), r('q')], [r('h.'), n('A3', 'q')], { pedal: 'hold' }),
+      bar(4, restBar(4), [n('G3', 'w', { slurEnd: true })], { pedal: 'hold' }),
+      // Echo p (mm. 5-8)
+      bar(5, [n('E4', 'q', { dyn: 'p', slurStart: true }), n('D4', 'q'), n('C4', 'q'), r('q')], [r('h.'), n('A3', 'q')], { pedal: 'hold' }),
+      bar(6, restBar(4), [n('G3', 'h'), n('A3', 'h', { slurEnd: true })], { pedal: 'hold' }),
+      bar(7, [n('E4', 'q', { slurStart: true }), n('D4', 'q'), n('C4', 'q'), r('q')], [r('h.'), n('A3', 'q')], { pedal: 'hold' }),
+      bar(8, restBar(4), [n('G3', 'w', { slurEnd: true })], { pedal: 'hold' }),
+      // Section B (Blocked 2nds & 3rds, mm. 9-12)
+      bar(9, restBar(4), [n(['G3', 'A3'], 'h', { f: [3, 2], dyn: 'f' }), n(['G3', 'A3'], 'h')], { pedal: 'hold' }),
+      bar(10, [n(['C4', 'E4'], 'h', { f: [1, 3] }), n(['C4', 'E4'], 'h')], restBar(4), { pedal: 'hold' }),
+      bar(11, restBar(4), [n(['G3', 'A3'], 'h', { dyn: 'p' }), n(['G3', 'A3'], 'h')], { pedal: 'hold' }),
+      bar(12, [n(['C4', 'E4'], 'w')], restBar(4), { pedal: 'hold' }),
+      // Section A1 (mm. 13-16)
+      bar(13, [n('E4', 'q', { dyn: 'f', slurStart: true }), n('D4', 'q'), n('C4', 'q'), r('q')], [r('h.'), n('A3', 'q')], { pedal: 'hold' }),
+      bar(14, restBar(4), [n('G3', 'h'), n('A3', 'h', { slurEnd: true })], { pedal: 'hold' }),
+      bar(15, restBar(4), [n('A3', 'h'), n('A3', 'h')], { pedal: 'hold' }),
+      bar(16, [n('C4', 'w')], restBar(4), { pedal: 'hold' }),
+      // Coda (Both hands shimmer higher: written -> 8va -> 15ma)
+      bar(17, [n(['C4', 'E4'], 'w', { f: [1, 3] })], [n(['G3', 'A3'], 'w', { f: [3, 2] })], { cue: 'Coda · lift at end', pedal: 'hold' }),
+      bar(18, [n(['C5', 'E5'], 'w', { dyn: 'p' })], [n(['G4', 'A4'], 'w')], { cue: 'BOTH HANDS 8va · lift at end', pedal: 'hold' }),
+      bar(19, [n(['C6', 'E6'], 'w', { dyn: 'pp', tieStart: true })], [n(['G5', 'A5'], 'w', { tieStart: true })], { cue: 'BOTH HANDS 15ma (as soft as possible)', pedal: 'hold' }),
+      bar(20, [n(['C6', 'E6'], 'w', { tieEnd: true })], [n(['G5', 'A5'], 'w', { tieEnd: true })], { pedal: 'lift-end' }),
     ],
   },
 
@@ -205,12 +208,12 @@ export const UNIT_3_PIECES: Piece[] = [
     timeSignature: [4, 4],
     keySignature: 'C',
     handPosition: {
-      label: 'L.H. 5–1 on F3–C4 (5th) · R.H. 1–4 on C4–F4',
+      label: 'L.H. 5–1 on F3–C4 (5th) · R.H. 1–4 on C4–F4 (L.H. 8vb in m. 16)',
       lhAnchor: { finger: 5, key: 'F3' },
       rhAnchor: { finger: 4, key: 'F4' },
     },
     practiceTip:
-      'Play the accented open 5ths (F3 + C4) with firm fingertips like brass fanfares.',
+      'Play the accented open 5ths (F3 + C4) with firm fingertips like brass fanfares, slow down on m. 15, and drop L.H. one octave lower (F2 + C3) on beat 3 of m. 16.',
     measures: [
       // A (1-4)
       bar(1, [n('F4', 'h', { f: 4, art: 'accent', dyn: 'f' }), n('F4', 'h', { art: 'accent' })], [n(['F3', 'C4'], 'h', { f: [5, 1], art: 'accent' }), n(['F3', 'C4'], 'h', { art: 'accent' })]),
@@ -223,15 +226,15 @@ export const UNIT_3_PIECES: Piece[] = [
       bar(7, [n('F4', 'q'), n('E4', 'q'), n('D4', 'q'), n('E4', 'q')], restBar(4)),
       bar(8, [n('C4', 'w')], restBar(4)),
       // B (9-12)
-      bar(9, [r('q'), n('C4', 'q'), n('D4', 'q'), n('E4', 'q')], [n('A3', 'q', { f: 3, dyn: 'mf' }), r('h.')]),
-      bar(10, [n('F4', 'h'), n('E4', 'h')], restBar(4)),
+      bar(9, restBar(4), [n('C4', 'q', { f: 3, dyn: 'mf' }), n('B3', 'q'), n('A3', 'q'), n('B3', 'q')]),
+      bar(10, [r('h'), n('C4', 'h')], [n('C4', 'h'), r('h')]),
       bar(11, [n('D4', 'q'), n('E4', 'q'), n('F4', 'q'), n('E4', 'q')], restBar(4)),
-      bar(12, [n('D4', 'h'), n('E4', 'h')], restBar(4)),
+      bar(12, [n('D4', 'h'), n('C4', 'h')], restBar(4)),
       // A1 Finale (13-16)
       bar(13, [n('F4', 'h', { f: 4, art: 'accent', dyn: 'f' }), n('F4', 'h', { art: 'accent' })], [n(['F3', 'C4'], 'h', { art: 'accent' }), n(['F3', 'C4'], 'h', { art: 'accent' })]),
       bar(14, [n('F4', 'h', { art: 'accent' }), n('F4', 'h', { art: 'accent' })], [n(['F3', 'C4'], 'h', { art: 'accent' }), n(['F3', 'C4'], 'h', { art: 'accent' })]),
-      bar(15, [n('F4', 'q'), n('E4', 'q'), n('D4', 'q'), n('E4', 'q')], restBar(4)),
-      bar(16, [n('F4', 'w', { f: 4, art: 'accent' })], [n(['F3', 'C4'], 'h', { art: 'accent' }), n(['F2', 'C3'], 'h', { f: [5, 1] })]),
+      bar(15, [n('F4', 'q'), n('E4', 'q'), n('D4', 'q'), n('E4', 'q')], restBar(4), { cue: 'slowing down' }),
+      bar(16, [n('F4', 'w', { f: 4, art: 'accent' })], [n(['F3', 'C4'], 'h', { art: 'accent' }), n(['F2', 'C3'], 'h', { f: [5, 1], shift: true })], { cue: 'L.H. 8va bassa (beat 3)' }),
     ],
   },
 
@@ -249,21 +252,21 @@ export const UNIT_3_PIECES: Piece[] = [
     timeSignature: [3, 4],
     keySignature: 'C',
     handPosition: {
-      label: 'C Position · L.H. 5 on C3 · R.H. 1–5 on C4–G4',
+      label: 'L.H. 5 on C3 · R.H. 2 on C4 (shifts to 2 on D4 in m. 3)',
       lhAnchor: { finger: 5, key: 'C3' },
-      rhAnchor: { finger: 1, key: 'C4' },
+      rhAnchor: { finger: 2, key: 'C4' },
     },
     practiceTip:
-      'Spot the difference between slurs (connecting different notes) and the final L.H. tie on C3.',
+      'Start with R.H. finger 2 on Middle C4, then move finger 2 up a step to D4 in measure 3; notice the final L.H. tie holding C3 across mm. 7–8.',
     measures: [
-      bar(1, [n('E4', 'q', { f: 2, lyric: 'Skip', dyn: 'mf', slurStart: true }), n('G4', 'q', { lyric: 'on' }), n('E4', 'q', { lyric: 'the' })], restBar(3)),
-      bar(2, [n('C4', 'h.', { lyric: 'keys,', slurEnd: true })], restBar(3)),
-      bar(3, [n('F4', 'q', { lyric: 'le-', slurStart: true }), n('D4', 'q', { f: 2, lyric: 'ga-' }), n('F4', 'q', { lyric: 'to,' })], restBar(3)),
-      bar(4, [n('E4', 'h.', { lyric: 'please.', slurEnd: true })], restBar(3)),
+      bar(1, [n('C4', 'q', { f: 2, lyric: 'Skip', dyn: 'mf', slurStart: true }), n('E4', 'q', { lyric: 'on' }), n('C4', 'q', { lyric: 'the' })], restBar(3)),
+      bar(2, [n('D4', 'h', { lyric: 'keys,', slurEnd: true }), r('q')], restBar(3)),
+      bar(3, [n('D4', 'q', { f: 2, shift: true, lyric: 'le-', slurStart: true }), n('F4', 'q', { lyric: 'ga-' }), n('D4', 'q', { lyric: 'to,' })], restBar(3), { cue: 'move ② to D' }),
+      bar(4, [n('E4', 'h', { lyric: 'please.', slurEnd: true }), r('q')], restBar(3)),
       bar(5, restBar(3), [n('C3', 'q', { f: 5, lyric: 'Left', slurStart: true }), n('E3', 'q', { lyric: 'Hand' }), n('G3', 'q', { lyric: 'can' })]),
       bar(6, restBar(3), [n('F3', 'h', { lyric: 'play' }), n('D3', 'q', { lyric: 'with' })]),
       bar(7, restBar(3), [n('C3', 'h.', { lyric: 'ease.', tieStart: true })]),
-      bar(8, [n(['C4', 'E4'], 'h.', { f: [1, 3], dyn: 'p' })], [n('C3', 'h.', { tieEnd: true, slurEnd: true })]),
+      bar(8, [n(['C4', 'E4'], 'h', { f: [1, 3], dyn: 'p' }), r('q')], [n('C3', 'h', { tieEnd: true, slurEnd: true }), r('q')]),
     ],
   },
 
@@ -280,36 +283,36 @@ export const UNIT_3_PIECES: Piece[] = [
     timeSignature: [3, 4],
     keySignature: 'C',
     handPosition: {
-      label: 'C Position · L.H. 5 on C3 · R.H. 1–5 on C4–G4',
-      lhAnchor: { finger: 5, key: 'C3' },
+      label: 'L.H. 2 on B3 (5–1 on F3–C4) · R.H. 3 on E4',
+      lhAnchor: { finger: 2, key: 'B3' },
       rhAnchor: { finger: 3, key: 'E4' },
     },
     practiceTip:
-      'Let the melody rise and float in gentle 3/4 circles like a Ferris wheel turning smoothly.',
+      'Let each short slur flow gracefully, then connect the long 4-measure phrases across both hands (mm. 3–4, 7–8, 9–12, and 15–16).',
     measures: [
-      bar(1, [n('E4', 'h', { f: 3, lyric: 'Rid-', dyn: 'mf', slurStart: true }), n('G4', 'q', { lyric: 'ing' })], restBar(3), {
-        duet: { rh: [r('q'), n(['C4', 'E4'], 'q'), n(['C4', 'E4'], 'q')], lh: [n('C3', 'h.')] },
+      bar(1, [n('E4', 'q', { f: 3, lyric: 'Rid-', dyn: 'mf', slurStart: true }), n('G4', 'h', { lyric: 'ing', slurEnd: true })], restBar(3), {
+        duet: { rh: [r('q'), n(['C4', 'E4'], 'q', { art: 'staccato' }), n(['C4', 'E4'], 'q', { art: 'staccato' })], lh: [n('C3', 'h.')] },
       }),
-      bar(2, [n('E4', 'h', { lyric: 'high-' }), n('C4', 'q', { lyric: 'er,' })], restBar(3), {
-        duet: { rh: [r('q'), n(['C4', 'E4'], 'q'), n(['C4', 'E4'], 'q')], lh: [n('C3', 'h.')] },
+      bar(2, [n('F4', 'q', { lyric: 'high-', slurStart: true }), n('D4', 'h', { lyric: 'er,', slurEnd: true })], restBar(3), {
+        duet: { rh: [r('q'), n(['B3', 'D4', 'F4'], 'q', { art: 'staccato' }), n(['B3', 'D4', 'F4'], 'q', { art: 'staccato' })], lh: [n('G2', 'h.')] },
       }),
-      bar(3, [n('D4', 'q', { lyric: "'round" }), n('F4', 'q', { lyric: 'and' }), n('D4', 'q', { lyric: 'a-' })], restBar(3), {
-        duet: { rh: [r('q'), n(['B3', 'F4'], 'q'), n(['B3', 'F4'], 'q')], lh: [n('G2', 'h.')] },
+      bar(3, [n('E4', 'q', { lyric: "'round", slurStart: true }), n('C4', 'q', { lyric: 'and' }), n('C4', 'q', { lyric: 'a-' })], restBar(3), {
+        duet: { rh: [r('q'), n(['C4', 'E4'], 'q', { art: 'staccato' }), n(['C4', 'E4'], 'q', { art: 'staccato' })], lh: [n('C3', 'h.')] },
       }),
-      bar(4, [n('E4', 'h.', { lyric: 'round.', slurEnd: true })], restBar(3), {
-        duet: { rh: [r('q'), n(['C4', 'E4'], 'q'), n(['C4', 'E4'], 'q')], lh: [n('C3', 'h.')] },
+      bar(4, restBar(3), [n('B3', 'h.', { f: 2, lyric: 'round.', slurEnd: true })], {
+        duet: { rh: restBar(3), lh: [n('G2', 'q'), n('A2', 'q'), n('B2', 'q')] },
       }),
-      bar(5, [n('E4', 'h', { lyric: 'Turn-', slurStart: true }), n('G4', 'q', { lyric: 'ing,' })], restBar(3)),
-      bar(6, [n('E4', 'h', { lyric: 'turn-' }), n('C4', 'q', { lyric: 'ing,' })], restBar(3)),
-      bar(7, [n('D4', 'q', { lyric: 'down' }), n('F4', 'q', { lyric: 'to' }), n('D4', 'q', { lyric: 'the' })], restBar(3)),
-      bar(8, restBar(3), [n('G3', 'h.', { f: 1, lyric: 'ground.', slurEnd: true })]),
-      bar(9, [n('C4', 'q', { lyric: 'Oh,', slurStart: true }), n('D4', 'q', { lyric: 'what' }), n('E4', 'q', { lyric: 'a' })], restBar(3)),
-      bar(10, [n('F4', 'q', { lyric: 'view' }), n('E4', 'q', { lyric: 'when' }), n('D4', 'q', { lyric: "we're" })], restBar(3)),
-      bar(11, [n('E4', 'h', { lyric: 'rid-' }), n('G4', 'q', { lyric: 'ing' })], restBar(3)),
-      bar(12, [n('F4', 'h', { lyric: 'so' }), n('D4', 'q', { lyric: 'high.', slurEnd: true })], restBar(3)),
-      bar(13, [n('E4', 'h', { lyric: 'I', slurStart: true }), n('C4', 'q', { lyric: 'just' })], restBar(3)),
-      bar(14, [n('D4', 'h', { lyric: 'love' }), n('F4', 'q', { lyric: 'the' })], restBar(3)),
-      bar(15, [n('E4', 'q', { lyric: 'fer-' }), n('D4', 'q', { lyric: 'ris' }), n('C4', 'q', { lyric: 'wheel' })], restBar(3)),
+      bar(5, [n('C4', 'q', { lyric: 'Turn-', slurStart: true }), n('E4', 'h', { lyric: 'ing,', slurEnd: true })], restBar(3)),
+      bar(6, [n('F4', 'q', { lyric: 'turn-', slurStart: true }), n('D4', 'h', { lyric: 'ing,', slurEnd: true })], restBar(3)),
+      bar(7, [n('E4', 'q', { lyric: 'down', slurStart: true }), r('h')], [r('q'), n('C4', 'q', { lyric: 'to' }), n('B3', 'q', { lyric: 'the' })]),
+      bar(8, restBar(3), [n('A3', 'h.', { lyric: 'ground.', slurEnd: true })]),
+      bar(9, [r('h'), n('E4', 'q', { lyric: 'a' })], [n('B3', 'q', { lyric: 'Oh,', slurStart: true }), n('C4', 'q', { lyric: 'what' }), r('q')]),
+      bar(10, [n('F4', 'q', { lyric: 'view' }), r('h')], [r('q'), n('C4', 'q', { lyric: 'when' }), n('A3', 'q', { lyric: "we're" })]),
+      bar(11, [n('C4', 'q', { lyric: 'rid-' }), n('D4', 'q', { lyric: 'ing' }), n('E4', 'q', { lyric: 'so' })], restBar(3)),
+      bar(12, [n('F4', 'h.', { lyric: 'high.', slurEnd: true })], restBar(3)),
+      bar(13, [n('E4', 'q', { lyric: 'I', slurStart: true }), n('G4', 'h', { lyric: 'just', slurEnd: true })], restBar(3)),
+      bar(14, [n('F4', 'q', { lyric: 'love', slurStart: true }), n('D4', 'h', { lyric: 'the', slurEnd: true })], restBar(3)),
+      bar(15, restBar(3), [n('A3', 'q', { lyric: 'fer-', slurStart: true }), n('B3', 'q', { lyric: 'ris' }), n('C4', 'q', { lyric: 'wheel' })]),
       bar(16, [n('C4', 'h.', { lyric: 'ride!', slurEnd: true })], restBar(3)),
     ],
   },
